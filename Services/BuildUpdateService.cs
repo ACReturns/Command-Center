@@ -95,6 +95,9 @@ namespace CommandCenter.Services
 
                     contentRoot = await ResolvePartialClientPayloadAsync(workDir, contentRoot, destinationBuildPath, progress, cancellationToken).ConfigureAwait(false);
 
+                    // Nothing extracted may reach the build as a still-zipped archive.
+                    await ExtractAllRemainingArchivesAsync(contentRoot, progress, cancellationToken).ConfigureAwait(false);
+
                     CopyDirectoryWithProgress(contentRoot, destinationBuildPath, progress, cancellationToken);
 
                     progress.Report(new UpdateProgress("Finalizing build folder...", 97));
@@ -235,6 +238,9 @@ namespace CommandCenter.Services
                         // payload as-is, so hunting it for another nested Partial_Client would be wrong.
                         contentRoot = await ResolvePartialClientPayloadAsync(tempDir, contentRoot, destinationBuildPath, progress, cancellationToken).ConfigureAwait(false);
                     }
+
+                    // Nothing extracted may reach the build as a still-zipped archive.
+                    await ExtractAllRemainingArchivesAsync(contentRoot, progress, cancellationToken).ConfigureAwait(false);
 
                     CopyDirectoryWithProgress(contentRoot, destinationBuildPath, progress, cancellationToken);
 
@@ -694,6 +700,127 @@ namespace CommandCenter.Services
                 $"Found an archive nested inside another archive {maxPasses} levels deep in '{folderPath}' - this looks like a circular or malformed archive rather than a real nested payload. Patch aborted.");
         }
 
+        // Partial_Client.zip/.7z files sitting inside subfolders of root (not root itself), up to a few
+        // levels down, ordered by their folder path with numbers compared as numbers - so
+        // "..._2" comes before "..._10" and a later drop is applied after an earlier one.
+        private static List<string> FindNestedPartialClientArchives(string root, int maxDepth = 4)
+        {
+            var found = new List<string>();
+
+            void Walk(string dir, int depth)
+            {
+                if (depth > maxDepth) return;
+                foreach (var sub in Directory.GetDirectories(dir))
+                {
+                    found.AddRange(Directory.GetFiles(sub).Where(f =>
+                        string.Equals(Path.GetFileNameWithoutExtension(f), PartialClientBaseName, StringComparison.OrdinalIgnoreCase) &&
+                        SupportedExtensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase)));
+                    Walk(sub, depth + 1);
+                }
+            }
+
+            Walk(root, 1);
+            found.Sort((a, b) => NaturalCompare(Path.GetRelativePath(root, a), Path.GetRelativePath(root, b)));
+            return found;
+        }
+
+        // Compares strings with digit runs compared numerically ("drop_2" < "drop_10").
+        private static int NaturalCompare(string a, string b)
+        {
+            int i = 0, j = 0;
+            while (i < a.Length && j < b.Length)
+            {
+                if (char.IsDigit(a[i]) && char.IsDigit(b[j]))
+                {
+                    int si = i, sj = j;
+                    while (i < a.Length && char.IsDigit(a[i])) i++;
+                    while (j < b.Length && char.IsDigit(b[j])) j++;
+                    string na = a.Substring(si, i - si).TrimStart('0'), nb = b.Substring(sj, j - sj).TrimStart('0');
+                    int cmp = na.Length != nb.Length ? na.Length.CompareTo(nb.Length) : string.CompareOrdinal(na, nb);
+                    if (cmp != 0) return cmp;
+                }
+                else
+                {
+                    int cmp = char.ToUpperInvariant(a[i]).CompareTo(char.ToUpperInvariant(b[j]));
+                    if (cmp != 0) return cmp;
+                    i++; j++;
+                }
+            }
+            return (a.Length - i).CompareTo(b.Length - j);
+        }
+
+        // Extracts each drop's Partial_Client archive (in order) into its own scratch folder, unwraps it
+        // the same way a single Partial_Client archive is, and merges them into one folder - a later
+        // drop overwrites an earlier one on a filename collision. Everything else in the drop folders
+        // (checksums.md5, the zips themselves) stays behind in contentRoot and is never copied.
+        private static async Task<string> MergePartialClientDropsAsync(string tempDir, string contentRoot, List<string> dropArchives,
+            string destinationBuildPath, IProgress<UpdateProgress> progress, CancellationToken cancellationToken)
+        {
+            string mergedDir = Path.Combine(tempDir, "_PartialClientDrops_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(mergedDir);
+            var skipped = new List<string>();
+
+            for (int n = 0; n < dropArchives.Count; n++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                string archivePath = dropArchives[n];
+                string label = $"{Path.GetRelativePath(contentRoot, archivePath)} ({n + 1} of {dropArchives.Count})";
+                progress.Report(new UpdateProgress($"Extracting {label}...", 51));
+
+                string dropDir = Path.Combine(tempDir, "_PartialDrop_" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(dropDir);
+                await ExtractArchiveAsync(archivePath, dropDir, cancellationToken, (done, total) =>
+                {
+                    double pct = 50 + ((n + done / (double)total) / dropArchives.Count) * 4; // spans 50-54%
+                    progress.Report(new UpdateProgress($"Extracting {label} ({done}/{total})...", pct));
+                }).ConfigureAwait(false);
+
+                string dropRoot = FindContentRoot(dropDir, destinationBuildPath);
+                await ExtractNestedArchivesAsync(dropRoot, progress, cancellationToken).ConfigureAwait(false);
+                MoveDirectoryContents(dropRoot, mergedDir, cancellationToken, skipped);
+            }
+
+            if (skipped.Count > 0)
+            {
+                progress.Report(new UpdateProgress(
+                    $"Warning: {skipped.Count} item(s) vanished while merging patch drops and were skipped: {string.Join(", ", skipped.Select(Path.GetFileName))}", 54));
+            }
+
+            return mergedDir;
+        }
+
+        // Last line of defense before anything is copied into a build folder: every .zip/.7z still
+        // anywhere under root - at any depth, whatever it's named - is extracted into the folder it sits
+        // in and then deleted, repeating until none are left. Nothing extracted should ever land in a
+        // build as an unopened archive. Throws if archives keep reappearing (circular/malformed).
+        private static async Task ExtractAllRemainingArchivesAsync(string root, IProgress<UpdateProgress> progress, CancellationToken cancellationToken)
+        {
+            const int maxPasses = 25;
+            for (int pass = 0; pass < maxPasses; pass++)
+            {
+                var leftovers = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+                    .Where(f => SupportedExtensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
+                    .OrderBy(f => Path.GetRelativePath(root, f), Comparer<string>.Create(NaturalCompare))
+                    .ToList();
+                if (leftovers.Count == 0) return;
+
+                foreach (var archivePath in leftovers)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    string folder = Path.GetDirectoryName(archivePath)!;
+                    string name = Path.GetRelativePath(root, archivePath);
+                    progress.Report(new UpdateProgress($"Extracting leftover archive {name}...", 55));
+                    await ExtractArchiveAsync(archivePath, folder, cancellationToken, (done, total) =>
+                        progress.Report(new UpdateProgress($"Extracting leftover archive {name} ({done}/{total})...", 55))).ConfigureAwait(false);
+                    File.SetAttributes(archivePath, FileAttributes.Normal);
+                    File.Delete(archivePath);
+                }
+            }
+
+            throw new InvalidOperationException(
+                $"Archives were still being found under '{root}' after {maxPasses} rounds of extraction - this looks like a circular or malformed archive. Nothing was copied into the build.");
+        }
+
         private static async Task<string> ResolvePartialClientPayloadAsync(string tempDir, string contentRoot, string destinationBuildPath, IProgress<UpdateProgress> progress, CancellationToken cancellationToken, bool allowGenericWrapperFallback = true)
         {
             string? partialArchivePath = Directory.GetFiles(contentRoot)
@@ -746,6 +873,22 @@ namespace CommandCenter.Services
                 var otherArchives = Directory.GetFiles(contentRoot)
                     .Where(f => SupportedExtensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
                     .ToList();
+
+                // Numbered "drop" folders (2026-12-01, v273.4.0 12/3 Maint): the patch arrives as
+                // 00272_20261201_1\{checksums.md5, Partial_Client.zip}, 00272_20261201_2\{Partial_Client.zip}.
+                // None of those folder names look like "Partial", so this used to fall through to
+                // "plain patch" and copy both folders - zips and all - straight into the build. When
+                // nothing at this level is an archive but Partial_Client archives sit inside
+                // subfolders, each one is a drop: extract them in folder order (_1 before _2, so the
+                // later drop wins on collisions) and merge them into one payload.
+                if (otherArchives.Count == 0)
+                {
+                    var dropArchives = FindNestedPartialClientArchives(contentRoot);
+                    if (dropArchives.Count > 0)
+                    {
+                        return await MergePartialClientDropsAsync(tempDir, contentRoot, dropArchives, destinationBuildPath, progress, cancellationToken).ConfigureAwait(false);
+                    }
+                }
 
                 if (allowGenericWrapperFallback && otherArchives.Count == 1)
                 {
