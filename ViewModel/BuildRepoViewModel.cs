@@ -1394,7 +1394,16 @@ namespace CommandCenter.ViewModel
 
             var node = SelectedNode;
             var target = SelectedTarget;
-            if (node == null || !node.CanDownload || node.DriveId == null || target == null || !target.HasBuildPath) return;
+            if (node == null || target == null) return;
+            await DownloadNodeAsync(node, target);
+        }
+
+        // Single-selection download. `restart` is set only when a resumed download stalled and this is
+        // the automatic start-over: it carries the choices the user already made (Extract/Patch, the
+        // "nothing to extract - download instead?" answer) and skips every confirmation dialog.
+        private async Task DownloadNodeAsync(BuildRepoNode node, BuildRepoTargetOption target, StallRestart? restart = null)
+        {
+            if (!node.CanDownload || node.DriveId == null || !target.HasBuildPath) return;
 
             var buildVm = _findBuildSection(target.Id);
             if (buildVm?.IsBusy == true)
@@ -1404,14 +1413,15 @@ namespace CommandCenter.ViewModel
                 return;
             }
 
-            var patchOnly = PatchAfterDownload;           // "Patch" checkbox - never wipe the build
-            var extract = ExtractAfterDownload || patchOnly;
+            var patchOnly = restart?.PatchOnly ?? PatchAfterDownload;           // "Patch" checkbox - never wipe the build
+            var extract = restart?.Extract ?? (ExtractAfterDownload || patchOnly);
             var buildPath = target.BuildPath;
             var externalUpdateStarted = false;
             var downloading = false; // true only while files are coming down (before any extract)
+            var restartAfterStall = false;
             string? stagingRoot = null;
             var ct = Begin($"Listing files in {node.Name}...", indeterminate: true);
-            ClearLog();
+            if (restart == null) ClearLog(); else LogStallRestart(restart);
             Log($"Selected: {node.Breadcrumb}");
             Log($"Target tab: {target.Title}  ({buildPath})");
 
@@ -1503,7 +1513,9 @@ namespace CommandCenter.ViewModel
                     "\n\n" + LocationsText(stagingRoot, buildPath, extract,
                         files.Any(f => UsesStaging(f.RelativePath)), files.Any(f => !UsesStaging(f.RelativePath))) + "\n\nContinue?");
 
-                if (ScrollableMessageBox.Show(confirmText, extract && hasFull ? "Confirm Download & New Build" : patchOnly ? "Confirm Download & Patch" : "Confirm Download",
+                // An automatic restart after a stalled resume was already confirmed on the first run.
+                if (restart == null &&
+                    ScrollableMessageBox.Show(confirmText, extract && hasFull ? "Confirm Download & New Build" : patchOnly ? "Confirm Download & Patch" : "Confirm Download",
                         MessageBoxButton.YesNo, extract && hasFull ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes)
                 {
                     StatusText = "Download cancelled.";
@@ -1666,6 +1678,16 @@ namespace CommandCenter.ViewModel
                 buildVm?.EndExternalUpdate(doneText, succeeded: true);
                 externalUpdateStarted = false;
             }
+            catch (ResumeStalledException ex)
+            {
+                // A resumed download sat for 5 minutes with nothing new coming in. Throw away
+                // everything this run downloaded and start the whole thing over (no confirmation -
+                // the user already confirmed this download, and nothing is being resumed any more).
+                Log($"! {ex.Message}");
+                ResetAfterFailedDownload(stagingRoot);
+                StatusText = "Resume stalled for 5 minutes - restarting the whole download from scratch...";
+                restartAfterStall = true;
+            }
             catch (SignInRequiredException)
             {
                 if (downloading) KeepCompletedDownloads(stagingRoot);
@@ -1715,6 +1737,11 @@ namespace CommandCenter.ViewModel
                     buildVm?.EndExternalUpdate(StatusText, succeeded: false);
                 }
                 End();
+            }
+
+            if (restartAfterStall)
+            {
+                await DownloadNodeAsync(node, target, new StallRestart(new[] { node }, target, extract, patchOnly, (restart?.Attempt ?? 0) + 1));
             }
         }
 
@@ -1768,19 +1795,23 @@ namespace CommandCenter.ViewModel
         /// Drive structure under a "Commodity"/"Checklist" subfolder. No staging, no extract.
         /// Native Google Docs/Sheets/Slides are exported as .docx/.xlsx/.pptx.
         /// </summary>
-        private async Task DownloadDocumentsAsync()
+        private async Task DownloadDocumentsAsync(StallRestart? restart = null)
         {
-            // Batch (ticked items) wins over the highlighted row, same as the Builds view.
-            var nodes = IsDocBatchMode
-                ? _docBatch.ToList()
-                : SelectedNode is { CanDownload: true, DriveId: not null } sel ? new List<BuildRepoNode> { sel } : new List<BuildRepoNode>();
-            var target = SelectedTarget;
+            // Batch (ticked items) wins over the highlighted row, same as the Builds view. An automatic
+            // restart after a stalled resume reuses exactly what the first run downloaded.
+            var nodes = restart != null
+                ? restart.Nodes.ToList()
+                : IsDocBatchMode
+                    ? _docBatch.ToList()
+                    : SelectedNode is { CanDownload: true, DriveId: not null } sel ? new List<BuildRepoNode> { sel } : new List<BuildRepoNode>();
+            var target = restart?.Target ?? SelectedTarget;
             if (nodes.Count == 0 || target == null || !target.HasBuildPath) return;
 
             var label = nodes.Count == 1 ? nodes[0].Name : $"{nodes.Count} items from {nodes[0].VersionAncestor?.Name}";
             var (docsFolder, isCurrent, family) = DocumentsDestinationFor(target, nodes[0]);
+            var restartAfterStall = false;
             var ct = Begin($"Listing files in {label}...", indeterminate: true);
-            ClearLog();
+            if (restart == null) ClearLog(); else LogStallRestart(restart);
             foreach (var n in nodes) Log($"Selected: {n.Breadcrumb}");
             Log($"Target tab: {target.Title}  -> Documents: {docsFolder}");
 
@@ -1820,7 +1851,9 @@ namespace CommandCenter.ViewModel
                     : $"{target.Title}'s {family} Documents folder:\n{docsFolder}\n\n" +
                       $"{target.Title} is on {target.VersionText} right now, so these won't show in its Documents panel until its Version Number moves to {family}.";
                 var confirm = $"Download {files.Count} file(s) from {label} into {where}\n\nExisting files with the same names will be overwritten.\n\nContinue?";
-                if (ScrollableMessageBox.Show(confirm, "Confirm Documents Download", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                // An automatic restart after a stalled resume was already confirmed on the first run.
+                if (restart == null &&
+                    ScrollableMessageBox.Show(confirm, "Confirm Documents Download", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 {
                     StatusText = "Download cancelled.";
                     return;
@@ -1875,6 +1908,14 @@ namespace CommandCenter.ViewModel
                 Log("Done.");
                 if (IsDocBatchMode) ClearDocBatch();
             }
+            catch (ResumeStalledException ex)
+            {
+                // A resumed file sat for 5 minutes with nothing new coming in - its partial is already
+                // discarded; start the whole download over without asking again. Files are overwritten.
+                Log($"! {ex.Message}");
+                StatusText = "Resume stalled for 5 minutes - restarting the whole download from scratch...";
+                restartAfterStall = true;
+            }
             catch (SignInRequiredException)
             {
                 NeedsSignIn = true;
@@ -1895,6 +1936,11 @@ namespace CommandCenter.ViewModel
             finally
             {
                 End();
+            }
+
+            if (restartAfterStall)
+            {
+                await DownloadDocumentsAsync(new StallRestart(nodes, target, Extract: false, PatchOnly: false, (restart?.Attempt ?? 0) + 1));
             }
         }
 
@@ -2240,9 +2286,9 @@ namespace CommandCenter.ViewModel
         // "Partial 2 10/28"), so a later Partial overwrites an earlier one exactly as if they'd been
         // run one after another by hand. Download-only mode writes them straight into the build
         // folder in the same order.
-        private async Task DownloadBatchAsync(List<BuildRepoNode> nodes)
+        private async Task DownloadBatchAsync(List<BuildRepoNode> nodes, StallRestart? restart = null)
         {
-            var target = SelectedTarget;
+            var target = restart?.Target ?? SelectedTarget;
             if (nodes.Count == 0 || target == null || !target.HasBuildPath) return;
 
             var build = nodes[0].BuildAncestor;
@@ -2261,15 +2307,16 @@ namespace CommandCenter.ViewModel
                 return;
             }
 
-            var patchOnly = PatchAfterDownload;
-            var extract = ExtractAfterDownload || patchOnly;
+            var patchOnly = restart?.PatchOnly ?? PatchAfterDownload;
+            var extract = restart?.Extract ?? (ExtractAfterDownload || patchOnly);
             var buildPath = target.BuildPath;
             var batchLabel = $"{build.Name} ({string.Join(", ", nodes.Select(n => n.Name))})";
             var externalUpdateStarted = false;
             var downloading = false;
+            var restartAfterStall = false;
             string? stagingRoot = null;
             var ct = Begin($"Listing files in {nodes.Count} folders...", indeterminate: true);
-            ClearLog();
+            if (restart == null) ClearLog(); else LogStallRestart(restart);
             Log($"Batch from: {build.Breadcrumb}");
             for (int i = 0; i < nodes.Count; i++) Log($"  {i + 1}. {nodes[i].Name}");
             Log($"Target tab: {target.Title}  ({buildPath})");
@@ -2353,7 +2400,9 @@ namespace CommandCenter.ViewModel
                     "\n\n" + LocationsText(stagingRoot, buildPath, extract,
                         allRelative.Any(UsesStaging), allRelative.Any(r => !UsesStaging(r))) + "\n\nContinue?");
 
-                if (ScrollableMessageBox.Show(confirmText, hasFull ? "Confirm Batch Download & New Build" : extract ? "Confirm Batch Download & Patch" : "Confirm Batch Download",
+                // An automatic restart after a stalled resume was already confirmed on the first run.
+                if (restart == null &&
+                    ScrollableMessageBox.Show(confirmText, hasFull ? "Confirm Batch Download & New Build" : extract ? "Confirm Batch Download & Patch" : "Confirm Batch Download",
                         MessageBoxButton.YesNo, hasFull ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes)
                 {
                     StatusText = "Download cancelled.";
@@ -2535,6 +2584,16 @@ namespace CommandCenter.ViewModel
                 externalUpdateStarted = false;
                 ClearBatch();
             }
+            catch (ResumeStalledException ex)
+            {
+                // A resumed download sat for 5 minutes with nothing new coming in. Throw away
+                // everything this run downloaded and start the whole thing over (no confirmation -
+                // the user already confirmed this download, and nothing is being resumed any more).
+                Log($"! {ex.Message}");
+                ResetAfterFailedDownload(stagingRoot);
+                StatusText = "Resume stalled for 5 minutes - restarting the whole download from scratch...";
+                restartAfterStall = true;
+            }
             catch (SignInRequiredException)
             {
                 if (downloading) KeepCompletedDownloads(stagingRoot);
@@ -2582,6 +2641,11 @@ namespace CommandCenter.ViewModel
                 }
                 End();
             }
+
+            if (restartAfterStall)
+            {
+                await DownloadBatchAsync(nodes, new StallRestart(nodes, target, extract, patchOnly, (restart?.Attempt ?? 0) + 1));
+            }
         }
 
         // Downloads one file. If the connection drops and WebView2 kept the partial bytes, pauses
@@ -2624,7 +2688,7 @@ namespace CommandCenter.ViewModel
                     StatusText = $"Resuming {fileNumber} of {fileCount}: {name}...";
                     try
                     {
-                        await pending.ResumeAsync(progress, ct);
+                        await ResumeWithStallWatchdogAsync(pending, progress, name, ct); // ResumeStalledException after 5 min of nothing
                         pending = null; // completed and moved into place
                         Log($"  Resumed {name} successfully.");
                         return;
@@ -2651,6 +2715,79 @@ namespace CommandCenter.ViewModel
             {
                 if (pending != null) await pending.DiscardAsync(); // no-op if it already closed itself
             }
+        }
+
+        // How long a resumed download may go without receiving a single new byte before it's treated as
+        // dead and the whole download is restarted from scratch, and how often that's checked.
+        private static readonly TimeSpan ResumeStallTimeout = TimeSpan.FromMinutes(5);
+        private static readonly TimeSpan ResumeStallCheckInterval = TimeSpan.FromSeconds(15);
+
+        // Runs pending.ResumeAsync, watching BytesReceived. WebView2 can report the resumed download as
+        // "in progress" while the Range request never actually connects, which left the window sitting
+        // on "Resuming..." forever. New bytes are the only real proof the connection came back, so any
+        // 5-minute window with none (right after Resume, or later in the resumed transfer) cancels the
+        // attempt and throws ResumeStalledException. The caller's finally discards the partial.
+        // Stays on the UI thread throughout (no ConfigureAwait(false)) - WebView2 objects require it.
+        private async Task ResumeWithStallWatchdogAsync(ResumableDriveDownload pending, IProgress<DriveDownloadProgress> progress,
+            string name, CancellationToken ct)
+        {
+            using var watchdogCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            var lastBytes = pending.BytesReceived;
+            var lastProgressAt = DateTime.UtcNow;
+            var resumeTask = pending.ResumeAsync(progress, watchdogCts.Token);
+
+            while (!resumeTask.IsCompleted)
+            {
+                // If the user cancels, ct cancels resumeTask too (linked token) and the await below rethrows it.
+                await Task.WhenAny(resumeTask, Task.Delay(ResumeStallCheckInterval, ct));
+                if (resumeTask.IsCompleted || ct.IsCancellationRequested) break;
+
+                var bytes = pending.BytesReceived;
+                if (bytes > lastBytes)
+                {
+                    lastBytes = bytes;
+                    lastProgressAt = DateTime.UtcNow;
+                    continue;
+                }
+
+                var idle = DateTime.UtcNow - lastProgressAt;
+                if (idle >= TimeSpan.FromSeconds(30) && idle < ResumeStallTimeout)
+                {
+                    StatusText = $"Resuming {name} - no data for {idle:m\\:ss}. Restarting from scratch at {ResumeStallTimeout:m\\:ss} if nothing comes in.";
+                }
+
+                if (idle >= ResumeStallTimeout)
+                {
+                    watchdogCts.Cancel();
+                    try { await resumeTask; }
+                    catch (Exception ex) when (ex is OperationCanceledException or DriveDownloadInterruptedException) { }
+                    throw new ResumeStalledException(name, lastBytes, ResumeStallTimeout);
+                }
+            }
+
+            await resumeTask; // completion, a fresh interruption, or the user's cancel - same as before
+        }
+
+        // Thrown when a resumed download made no progress for ResumeStallTimeout. The download methods
+        // catch it, wipe the run's partial/staged files, and re-run themselves with the same choices
+        // and no confirmation dialogs.
+        private sealed class ResumeStalledException : Exception
+        {
+            public ResumeStalledException(string fileName, long bytesAtStall, TimeSpan timeout)
+                : base($"{fileName}: resume made no progress for {timeout.TotalMinutes:0} minutes (stuck at {FormatBytes(bytesAtStall)}) - " +
+                       "the connection never came back. Restarting the whole download from scratch.")
+            {
+            }
+        }
+
+        // Everything an automatic restart needs to re-run a download exactly as the user confirmed it.
+        private sealed record StallRestart(IReadOnlyList<BuildRepoNode> Nodes, BuildRepoTargetOption Target,
+            bool Extract, bool PatchOnly, int Attempt);
+
+        private void LogStallRestart(StallRestart restart)
+        {
+            Log(string.Empty);
+            Log($"===== Automatic restart #{restart.Attempt} (resume stalled) - downloading everything again from scratch =====");
         }
 
         private async Task WaitForResumeDecisionAsync(CancellationToken ct)
