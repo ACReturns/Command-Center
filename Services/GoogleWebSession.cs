@@ -230,6 +230,27 @@ namespace CommandCenter.Services
             return RunAsync(ct);
         }
 
+        /// <summary>
+        /// Pauses an in-flight resume attempt that's sitting there without receiving data. WebView2 moves
+        /// a paused download to Interrupted (UserPaused) with the bytes kept, so the pending
+        /// ResumeAsync/RunAsync throws a resumable DriveDownloadInterruptedException and it can simply
+        /// be resumed again on the next automatic retry. False if it couldn't be paused.
+        /// </summary>
+        public bool TryPause()
+        {
+            if (_closed) return false;
+            try
+            {
+                if (_operation.State != CoreWebView2DownloadState.InProgress) return false;
+                _operation.Pause();
+                return true;
+            }
+            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+            {
+                return false;
+            }
+        }
+
         /// <summary>Cancels the download, closes its browser and deletes every partial file it left.</summary>
         public async Task DiscardAsync()
         {
@@ -1311,6 +1332,8 @@ namespace CommandCenter.Services
                 "the Windows security scan of the file failed (FileSecurityCheckFailed).",
             DriveDownloadInterruptedException.PartialFileMissingReason =>
                 "the partially downloaded file is no longer on disk, so there's nothing to resume from.",
+            nameof(CoreWebView2DownloadInterruptReason.UserPaused) =>
+                "the retry got no data back from Drive (UserPaused).",
             _ => reason
         };
 

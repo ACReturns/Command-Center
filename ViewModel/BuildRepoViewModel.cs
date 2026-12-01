@@ -2648,17 +2648,26 @@ namespace CommandCenter.ViewModel
             }
         }
 
-        // Downloads one file. If the connection drops and WebView2 kept the partial bytes, pauses
-        // and waits for the user: Resume picks up from the bytes already on disk (as many times as
-        // needed), Discard/Cancel throws them away. A drop that can't be resumed just throws - the
-        // caller's catch wipes the partials and resets the UI.
+        // Downloads one file. When the transfer drops for ANY reason it retries on its own every
+        // AutoRetryInterval for up to AutoRetryWindow before bothering the user:
+        //  - partial bytes kept (resumable): each retry resumes from where it stopped. A retry that
+        //    gets no data within AutoRetryInterval is paused and tried again. Once real data flows
+        //    again, the 2-minute window starts over for the next drop.
+        //  - nothing to resume from: each retry starts this file over from byte 0.
+        // Only after the window runs out does it fall back to the old behavior - the Resume/Discard
+        // prompt for a resumable drop, or the error (and restart) for a non-resumable one. Pressing
+        // Resume re-arms another round of automatic retries. Cancel stops everything immediately.
         private async Task DownloadFileWithResumeAsync(string fileId, string destination, int fileNumber, int fileCount,
             IProgress<DriveDownloadProgress> progress, CancellationToken ct)
         {
             var name = Path.GetFileName(destination);
             ResumableDriveDownload? pending = null;
             string reason;
-            var restartsLeft = 2; // fresh restarts allowed when the partial vanished from disk
+            DateTime? freshRetryDeadline = null; // auto-retry window for drops with nothing to resume from
+            var freshAttempt = 0;
+            var restartsLeft = 3; // fresh restarts allowed when a partial can't be resumed
+            DateTime autoDeadline;  // auto-retry window for resumable drops
+            int attempt;
 
             try
             {
@@ -2673,40 +2682,90 @@ namespace CommandCenter.ViewModel
                     pending = ex.Resumable;
                     reason = ex.Reason;
                 }
+                catch (Exception ex) when ((ex is IOException or TimeoutException) && !ct.IsCancellationRequested)
+                {
+                    // A drop with nothing to resume from (DriveDownloadInterruptedException), Google not
+                    // reachable (IOException), or the download never starting (TimeoutException).
+                    var why = ex is DriveDownloadInterruptedException die
+                        ? GoogleWebSession.DescribeInterruptReason(die.Reason)
+                        : ex.Message;
+                    freshRetryDeadline ??= DateTime.UtcNow + AutoRetryWindow;
+                    if (DateTime.UtcNow + AutoRetryInterval > freshRetryDeadline)
+                    {
+                        Log($"  ! {name}: still failing after {AutoRetryWindow.TotalMinutes:0} minutes of automatic retries ({why}).");
+                        throw;
+                    }
+                    freshAttempt++;
+                    Log($"  ! {name}: failed ({why}) and nothing on disk to resume from - " +
+                        $"retrying from the start in {AutoRetryInterval.TotalSeconds:0}s (attempt {freshAttempt}).");
+                    await WaitBeforeAutoRetryAsync(name, why, freshAttempt, freshRetryDeadline.Value, ct);
+                    StatusText = $"Retrying {fileNumber} of {fileCount}: {name} from the start...";
+                    goto StartFresh;
+                }
+
+                freshRetryDeadline = null; // this attempt got far enough to keep bytes
+                freshAttempt = 0;
+                autoDeadline = DateTime.UtcNow + AutoRetryWindow;
+                attempt = 0;
 
                 while (true)
                 {
                     var got = pending.TotalBytes is > 0
                         ? $"{FormatBytes(pending.BytesReceived)} of {FormatBytes(pending.TotalBytes.Value)}"
                         : FormatBytes(pending.BytesReceived);
-                    Log($"  ! {name}: interrupted ({reason}) at {got} - partial kept, waiting for Resume or Discard.");
-                    StatusText = $"Paused - {name} interrupted ({reason}) at {got}. Resume to continue from there, or Discard to start over.";
 
-                    await WaitForResumeDecisionAsync(ct); // Discard/Cancel => OperationCanceledException
+                    var auto = DateTime.UtcNow + AutoRetryInterval <= autoDeadline;
+                    if (auto)
+                    {
+                        attempt++;
+                        Log($"  ! {name}: interrupted ({GoogleWebSession.DescribeInterruptReason(reason)}) at {got} - " +
+                            $"retrying automatically in {AutoRetryInterval.TotalSeconds:0}s (attempt {attempt}).");
+                        await WaitBeforeAutoRetryAsync(name, reason, attempt, autoDeadline, ct);
+                    }
+                    else
+                    {
+                        // Automatic retries exhausted - same prompt as before.
+                        Log($"  ! {name}: still failing after {AutoRetryWindow.TotalMinutes:0} minutes of automatic retries ({reason}) at {got} - partial kept, waiting for Resume or Discard.");
+                        StatusText = $"Paused - {name} interrupted ({reason}) at {got}. Resume to continue from there, or Discard to start over.";
+
+                        await WaitForResumeDecisionAsync(ct); // Discard/Cancel => OperationCanceledException
+
+                        autoDeadline = DateTime.UtcNow + AutoRetryWindow; // a manual Resume gets another round of auto-retries
+                        attempt = 0;
+                    }
 
                     Log($"  Resuming {name} from {FormatBytes(pending.BytesReceived)}...");
                     StatusText = $"Resuming {fileNumber} of {fileCount}: {name}...";
+                    var bytesBefore = pending.BytesReceived;
                     try
                     {
-                        await ResumeWithStallWatchdogAsync(pending, progress, name, ct); // ResumeStalledException after 5 min of nothing
+                        // Auto attempts give up (pause) after AutoRetryInterval with no data; after data
+                        // starts flowing the normal 5-minute stall watchdog applies.
+                        await ResumeWithStallWatchdogAsync(pending, progress, name, ct, auto ? AutoRetryInterval : null);
                         pending = null; // completed and moved into place
                         Log($"  Resumed {name} successfully.");
                         return;
                     }
                     catch (DriveDownloadInterruptedException ex) when (ex.Resumable != null)
                     {
-                        pending = ex.Resumable; // dropped again - ask again
+                        pending = ex.Resumable; // dropped again - retry again
                         reason = ex.Reason;
+                        if (pending.BytesReceived > bytesBefore)
+                        {
+                            // The connection did come back for a while - give the next drop a full window.
+                            autoDeadline = DateTime.UtcNow + AutoRetryWindow;
+                            attempt = 0;
+                        }
                     }
-                    catch (DriveDownloadInterruptedException ex)
-                        when (ex.Reason == DriveDownloadInterruptedException.PartialFileMissingReason && restartsLeft > 0)
+                    catch (DriveDownloadInterruptedException ex) when (restartsLeft > 0)
                     {
-                        // The partial was deleted/cleaned up while paused - nothing to resume from, so
-                        // start this file over on its own instead of failing the whole run.
                         restartsLeft--;
-                        pending = null; // already discarded by ResumeAsync
-                        Log($"  ! {name}: partial file is gone from disk - restarting this file from the beginning.");
-                        StatusText = $"Restarting {fileNumber} of {fileCount}: {name} (partial file was missing)...";
+                        // Can't continue from the partial (it vanished from disk, or WebView2 refused the
+                        // resume) - start this file over, still within the automatic-retry rules.
+                        pending = null; // already discarded by ResumeAsync/RunAsync
+                        freshRetryDeadline = DateTime.UtcNow + AutoRetryWindow;
+                        Log($"  ! {name}: can't resume ({GoogleWebSession.DescribeInterruptReason(ex.Reason)}) - restarting this file from the beginning.");
+                        StatusText = $"Restarting {fileNumber} of {fileCount}: {name}...";
                         goto StartFresh;
                     }
                 }
@@ -2714,6 +2773,24 @@ namespace CommandCenter.ViewModel
             finally
             {
                 if (pending != null) await pending.DiscardAsync(); // no-op if it already closed itself
+            }
+        }
+
+        // Automatic retry cadence after a dropped download: try again every 10 seconds for 2 minutes
+        // before falling back to the manual Resume/Discard prompt (or the error, if nothing resumable).
+        private static readonly TimeSpan AutoRetryInterval = TimeSpan.FromSeconds(10);
+        private static readonly TimeSpan AutoRetryWindow = TimeSpan.FromMinutes(2);
+
+        // Counts down to the next automatic retry on the status line. Cancel throws OperationCanceledException.
+        private async Task WaitBeforeAutoRetryAsync(string name, string reason, int attempt, DateTime deadline, CancellationToken ct)
+        {
+            for (var s = (int)AutoRetryInterval.TotalSeconds; s > 0; s--)
+            {
+                var left = deadline - DateTime.UtcNow;
+                if (left < TimeSpan.Zero) left = TimeSpan.Zero;
+                StatusText = $"Connection issue on {name} ({reason}) - retry {attempt} in {s}s. " +
+                             $"Retrying automatically for another {left:m\\:ss} before asking you.";
+                await Task.Delay(TimeSpan.FromSeconds(1), ct);
             }
         }
 
@@ -2728,18 +2805,24 @@ namespace CommandCenter.ViewModel
         // 5-minute window with none (right after Resume, or later in the resumed transfer) cancels the
         // attempt and throws ResumeStalledException. The caller's finally discards the partial.
         // Stays on the UI thread throughout (no ConfigureAwait(false)) - WebView2 objects require it.
+        // noDataTimeout (automatic retries only): if the attempt hasn't received a single byte within
+        // that time, it's paused so the caller can try again on its normal 10-second cadence instead of
+        // sitting on one dead attempt for 5 minutes. Once any data arrives it no longer applies.
         private async Task ResumeWithStallWatchdogAsync(ResumableDriveDownload pending, IProgress<DriveDownloadProgress> progress,
-            string name, CancellationToken ct)
+            string name, CancellationToken ct, TimeSpan? noDataTimeout = null)
         {
             using var watchdogCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            var lastBytes = pending.BytesReceived;
-            var lastProgressAt = DateTime.UtcNow;
+            var startBytes = pending.BytesReceived;
+            var lastBytes = startBytes;
+            var startedAt = DateTime.UtcNow;
+            var lastProgressAt = startedAt;
             var resumeTask = pending.ResumeAsync(progress, watchdogCts.Token);
+            var checkInterval = noDataTimeout != null ? TimeSpan.FromSeconds(1) : ResumeStallCheckInterval;
 
             while (!resumeTask.IsCompleted)
             {
                 // If the user cancels, ct cancels resumeTask too (linked token) and the await below rethrows it.
-                await Task.WhenAny(resumeTask, Task.Delay(ResumeStallCheckInterval, ct));
+                await Task.WhenAny(resumeTask, Task.Delay(checkInterval, ct));
                 if (resumeTask.IsCompleted || ct.IsCancellationRequested) break;
 
                 var bytes = pending.BytesReceived;
@@ -2747,7 +2830,26 @@ namespace CommandCenter.ViewModel
                 {
                     lastBytes = bytes;
                     lastProgressAt = DateTime.UtcNow;
+                    checkInterval = ResumeStallCheckInterval; // connected - back to the normal watchdog
                     continue;
+                }
+
+                if (noDataTimeout != null && lastBytes == startBytes && DateTime.UtcNow - startedAt >= noDataTimeout)
+                {
+                    // Nothing came back on this retry. Pause it so it surfaces as a normal resumable
+                    // interruption and the next automatic retry can go.
+                    if (pending.TryPause())
+                    {
+                        await Task.WhenAny(resumeTask, Task.Delay(TimeSpan.FromSeconds(5), ct));
+                        if (resumeTask.IsCompleted) break; // await below rethrows the interruption
+                    }
+
+                    // Couldn't pause cleanly - drop this attempt; the caller restarts the file from scratch.
+                    watchdogCts.Cancel();
+                    try { await resumeTask; }
+                    catch (Exception ex) when (ex is OperationCanceledException or DriveDownloadInterruptedException) { }
+                    await pending.DiscardAsync();
+                    throw new DriveDownloadInterruptedException("NoResponse", null);
                 }
 
                 var idle = DateTime.UtcNow - lastProgressAt;
