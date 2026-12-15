@@ -694,6 +694,60 @@ namespace CommandCenter.Services
                 $"Found an archive nested inside another archive {maxPasses} levels deep in '{folderPath}' - this looks like a circular or malformed archive rather than a real nested payload. Patch aborted.");
         }
 
+        // Top-level folders of contentRoot that each hold a Partial_*.zip/.7z (after collapsing their
+        // own single-folder wrappers). Only returned when the WHOLE level is made of such folders plus
+        // throwaway extras (.md5 files, folders with nothing but .md5 files) - if anything else real
+        // sits alongside them, this isn't the "several drops of one patch" shape and the caller's
+        // normal rules apply, so the discard step can never delete real build content.
+        // Ordered by base name, then trailing number ("00273_20261215" before "00273_20261215_2"
+        // before "00273_20261215_10"), so the newest drop is applied last and wins.
+        private static List<string> FindPartialDropFolders(string contentRoot, string destinationBuildPath)
+        {
+            var result = new List<string>();
+
+            bool strayFiles = Directory.GetFiles(contentRoot)
+                .Any(f => !string.Equals(Path.GetExtension(f), ".md5", StringComparison.OrdinalIgnoreCase));
+            if (strayFiles)
+            {
+                return result;
+            }
+
+            foreach (var dir in Directory.GetDirectories(contentRoot))
+            {
+                string root = FindContentRoot(dir, destinationBuildPath);
+                bool hasPartialArchive = Directory.GetFiles(root).Any(f =>
+                    SupportedExtensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase) &&
+                    PartialNamePattern.IsMatch(Path.GetFileNameWithoutExtension(f)));
+
+                if (hasPartialArchive)
+                {
+                    result.Add(dir);
+                }
+                else if (HasPatchContent(dir))
+                {
+                    return new List<string>(); // real content we don't recognize - not a drop-folder layout
+                }
+            }
+
+            return result
+                .Select(d => (Path: d, Key: SplitTrailingNumber(Path.GetFileName(d))))
+                .OrderBy(x => x.Key.Base, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(x => x.Key.Number)
+                .Select(x => x.Path)
+                .ToList();
+        }
+
+        // "00273_20261215_2" -> ("00273_20261215", 2); "00273_20261215" -> ("00273_20261215", 0).
+        // Only a short (1-3 digit) suffix after _ / space / - counts, so a date stamp isn't mistaken
+        // for an increment.
+        private static (string Base, int Number) SplitTrailingNumber(string name)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(name, @"^(.*?)[ _-](\d{1,3})$");
+            return m.Success && int.TryParse(m.Groups[2].Value, out int n)
+                ? (m.Groups[1].Value, n)
+                : (name, 0);
+        }
+
         private static async Task<string> ResolvePartialClientPayloadAsync(string tempDir, string contentRoot, string destinationBuildPath, IProgress<UpdateProgress> progress, CancellationToken cancellationToken, bool allowGenericWrapperFallback = true)
         {
             string? partialArchivePath = Directory.GetFiles(contentRoot)
@@ -720,6 +774,23 @@ namespace CommandCenter.Services
             }
 
             List<string> partialFolderPaths = partialFolderMatches.Select(m => m.Path).ToList();
+
+            // Arbitrarily-named "drop" folders that each carry their own Partial_*.zip/.7z (e.g. a
+            // Build Repo "v273.1.1_Additional Files" download: 00273_20261215\Partial_Client.zip and
+            // 00273_20261215_2\Partial_Client.zip). Neither the folder names nor the top level match
+            // any Partial marker, so without this the zero-archives branch below returned contentRoot
+            // as-is and the raw folders + unopened zips were copied straight into the build. Treated
+            // exactly like numbered Partial Client folders: each one's archive is unpacked in place,
+            // then they're merged in order (later drop wins), via the branches further down.
+            if (partialArchivePath == null && partialFolderPaths.Count == 0)
+            {
+                var dropFolders = FindPartialDropFolders(contentRoot, destinationBuildPath);
+                if (dropFolders.Count > 0)
+                {
+                    progress.Report(new UpdateProgress($"Found {dropFolders.Count} patch folder(s) with Partial archives inside...", 50));
+                    partialFolderPaths = dropFolders;
+                }
+            }
 
             if (partialArchivePath == null && partialFolderPaths.Count == 0)
             {
