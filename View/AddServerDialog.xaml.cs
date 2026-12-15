@@ -37,13 +37,13 @@ namespace CommandCenter.View
         {
             if (string.IsNullOrWhiteSpace(ServerName))
             {
-                MessageBox.Show(this, "Enter a name for the server.", "Add New Server", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ScrollableMessageBox.Show(this, "Enter a name for the server.", "Add New Server", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(SourceFilePath))
             {
-                MessageBox.Show(this, "Choose a server status json file.", "Add New Server", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ScrollableMessageBox.Show(this, "Choose a server status json file.", "Add New Server", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 

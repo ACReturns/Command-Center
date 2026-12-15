@@ -7,45 +7,50 @@
     <!-- Documents panel for ONE build tab (DataContext = its BuildSectionViewModel). Shared by
          BuildSectionView and LauncherView - see DocumentsService / BuildSectionViewModel.
          SyncDocumentsFolder for where these files actually live. -->
-    <Border Background="#FFF3F3F3" BorderBrush="#FFD0D0D0" BorderThickness="1" CornerRadius="4" Padding="12">
+    <Border Style="{StaticResource Card}">
         <StackPanel>
-            <TextBlock Text="{Binding DocumentsFolderLabel}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+            <TextBlock Text="Documents" Style="{StaticResource SectionTitleText}" Margin="0,0,0,2"/>
+            <TextBlock Text="{Binding DocumentsFolderLabel}" Style="{StaticResource MutedText}" Margin="0,0,0,10"/>
 
-            <TextBlock Text="Not configured. Set this section's build path in the Settings tab first." Foreground="#FFB00000" Margin="0,0,0,4"
+            <TextBlock Text="Not configured. Set this build's path in the Settings tab first." Foreground="{DynamicResource Brush.Danger}" TextWrapping="Wrap" Margin="0,0,0,4"
                        Visibility="{Binding HasBuildPath, Converter={StaticResource InverseBoolToVis}}"/>
 
             <StackPanel Visibility="{Binding HasBuildPath, Converter={StaticResource BoolToVis}}">
-                <Border x:Name="DocumentsDropZone" MinHeight="70" MaxHeight="160" Background="White" BorderBrush="#FFB0B0B0" BorderThickness="1"
+                <Border x:Name="DocumentsDropZone" MinHeight="70" MaxHeight="220" Background="{DynamicResource Brush.Inset}" BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="1" CornerRadius="6"
                         AllowDrop="True" DragEnter="DocumentsDropZone_DragEnter" DragOver="DocumentsDropZone_DragEnter" Drop="DocumentsDropZone_Drop">
                     <Grid>
-                        <TextBlock Text="No current documents for this build. Drag &amp; drop files here, or use Add File below."
-                                   TextWrapping="Wrap" Foreground="#FF888888" Margin="10" VerticalAlignment="Center"
+                        <TextBlock Text="No documents for this build yet. Drop files here, or use Add file below." TextAlignment="Center"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource Brush.Faint}" Margin="10" VerticalAlignment="Center"
                                    Visibility="{Binding HasDocuments, Converter={StaticResource InverseBoolToVis}}"/>
-                        <ListBox x:Name="DocumentsListBox" ItemsSource="{Binding Documents}" BorderThickness="0" MaxHeight="160"
+                        <ListBox x:Name="DocumentsListBox" ItemsSource="{Binding Documents}" BorderThickness="0" MaxHeight="220" Background="Transparent"
                                  Visibility="{Binding HasDocuments, Converter={StaticResource BoolToVis}}"
                                  MouseDoubleClick="DocumentsList_MouseDoubleClick"
                                  PreviewKeyDown="DocumentsList_PreviewKeyDown">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding Name}" Margin="4,3" ToolTip="{Binding FullPath}"/>
+                                    <StackPanel Orientation="Horizontal" ToolTip="{Binding FullPath}">
+                                        <TextBlock Text="&#xE8A5;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{DynamicResource Brush.Faint}"
+                                                   VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </Grid>
                 </Border>
-                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <WrapPanel Margin="0,10,0,0">
                     <!-- Opens the Documents folder itself (not a specific entry) in Explorer -
                          the current version-family folder per DocumentsFolderLabel above. -->
-                    <Button Content="Open Folder" Width="100" Padding="6,3"
+                    <Button Content="Open folder" Margin="0,0,8,6"
                             Command="{Binding OpenDocumentsFolderCommand}"/>
-                    <Button Content="Add File..." Width="120" Padding="6,3" Margin="8,0,0,0" Command="{Binding AddDocumentFilesCommand}"/>
+                    <Button Content="Add file..." Margin="0,0,8,6" Command="{Binding AddDocumentFilesCommand}"/>
                     <!-- Deletes whatever's selected in the list above (also removable via the
                          Delete key - see DocumentsList_PreviewKeyDown); BuildSectionViewModel.
                          DeleteDocument confirms first, since this is a permanent delete. -->
-                    <Button Content="Delete" Width="90" Padding="6,3" Margin="8,0,0,0"
+                    <Button Content="Delete" Style="{StaticResource GhostButton}" Margin="0,0,0,6"
                             Command="{Binding DeleteDocumentCommand}"
                             CommandParameter="{Binding SelectedItem, ElementName=DocumentsListBox}"/>
-                </StackPanel>
+                </WrapPanel>
             </StackPanel>
         </StackPanel>
     </Border>

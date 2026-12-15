@@ -1452,7 +1452,7 @@ namespace CommandCenter.ViewModel
                 {
                     var answer = ScrollableMessageBox.Show(
                         $"None of the {files.Count} file(s) in {node.Name} are .zip/.7z archives, so there's nothing to extract.\n\nDownload them into {target.Title}'s build folder instead?",
-                        "Build Repo", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                        "Build Repo", MessageBoxButton.YesNo, MessageBoxImage.Question, primaryText: "Download anyway", secondaryText: "Cancel");
                     if (answer != MessageBoxResult.Yes)
                     {
                         StatusText = "Download cancelled.";
@@ -1516,7 +1516,9 @@ namespace CommandCenter.ViewModel
                 // An automatic restart after a stalled resume was already confirmed on the first run.
                 if (restart == null &&
                     ScrollableMessageBox.Show(confirmText, extract && hasFull ? "Confirm Download & New Build" : patchOnly ? "Confirm Download & Patch" : "Confirm Download",
-                        MessageBoxButton.YesNo, extract && hasFull ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes)
+                        MessageBoxButton.YesNo, extract && hasFull ? MessageBoxImage.Warning : MessageBoxImage.Question,
+                        primaryText: extract && hasFull ? "Download & replace build" : extract ? "Download & patch" : $"Download {files.Count} file{(files.Count == 1 ? "" : "s")}",
+                        secondaryText: "Cancel", destructive: extract && hasFull) != MessageBoxResult.Yes)
                 {
                     StatusText = "Download cancelled.";
                     return;
@@ -1853,7 +1855,8 @@ namespace CommandCenter.ViewModel
                 var confirm = $"Download {files.Count} file(s) from {label} into {where}\n\nExisting files with the same names will be overwritten.\n\nContinue?";
                 // An automatic restart after a stalled resume was already confirmed on the first run.
                 if (restart == null &&
-                    ScrollableMessageBox.Show(confirm, "Confirm Documents Download", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                    ScrollableMessageBox.Show(confirm, "Confirm Documents Download", MessageBoxButton.YesNo, MessageBoxImage.Question,
+                        primaryText: "Download", secondaryText: "Cancel") != MessageBoxResult.Yes)
                 {
                     StatusText = "Download cancelled.";
                     return;
@@ -1975,7 +1978,8 @@ namespace CommandCenter.ViewModel
                 $"{target.Title}'s Version Number will be set to {source.VersionText}.\n" +
                 $"{source.Title} will be left empty (Version Number cleared, last version shown as {source.VersionText}).\n\n" +
                 "This can't be undone. Continue?",
-                "Confirm Transfer Build", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                "Confirm Transfer Build", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                primaryText: "Clear and transfer", secondaryText: "Cancel", destructive: true);
             if (confirm != MessageBoxResult.Yes)
             {
                 StatusText = "Transfer cancelled.";
@@ -2085,7 +2089,8 @@ namespace CommandCenter.ViewModel
             }
 
             if (ScrollableMessageBox.Show(confirmText, newBuildFirst ? "Confirm Local New Build" : "Confirm Local Patch",
-                    MessageBoxButton.YesNo, newBuildFirst ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes)
+                    MessageBoxButton.YesNo, newBuildFirst ? MessageBoxImage.Warning : MessageBoxImage.Question,
+                    primaryText: newBuildFirst ? "Replace build & extract" : "Apply patch", secondaryText: "Cancel", destructive: newBuildFirst) != MessageBoxResult.Yes)
             {
                 StatusText = "Extract cancelled.";
                 return;
@@ -2351,7 +2356,7 @@ namespace CommandCenter.ViewModel
                 {
                     var answer = ScrollableMessageBox.Show(
                         $"None of the {totalFiles} file(s) in the selected folders are .zip/.7z archives, so there's nothing to extract.\n\nDownload them into {target.Title}'s build folder instead?",
-                        "Build Repo", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                        "Build Repo", MessageBoxButton.YesNo, MessageBoxImage.Question, primaryText: "Download anyway", secondaryText: "Cancel");
                     if (answer != MessageBoxResult.Yes)
                     {
                         StatusText = "Download cancelled.";
@@ -2403,7 +2408,9 @@ namespace CommandCenter.ViewModel
                 // An automatic restart after a stalled resume was already confirmed on the first run.
                 if (restart == null &&
                     ScrollableMessageBox.Show(confirmText, hasFull ? "Confirm Batch Download & New Build" : extract ? "Confirm Batch Download & Patch" : "Confirm Batch Download",
-                        MessageBoxButton.YesNo, hasFull ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes)
+                        MessageBoxButton.YesNo, hasFull ? MessageBoxImage.Warning : MessageBoxImage.Question,
+                        primaryText: hasFull ? "Download & replace build" : extract ? "Download & patch" : "Download",
+                        secondaryText: "Cancel", destructive: hasFull) != MessageBoxResult.Yes)
                 {
                     StatusText = "Download cancelled.";
                     return;

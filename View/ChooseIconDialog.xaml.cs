@@ -30,8 +30,9 @@ namespace CommandCenter.View
         // Highlight for whichever preset (if any) matches the current selection - a plain, un-
         // templated Button already renders BorderBrush/BorderThickness via its default chrome, so
         // toggling these directly is enough to show a selection ring without a custom ControlTemplate.
-        private static readonly Brush SelectedBorderBrush = new SolidColorBrush(Color.FromRgb(0x33, 0x99, 0xFF));
-        private static readonly Brush SelectedBackgroundBrush = new SolidColorBrush(Color.FromRgb(0xDC, 0xEE, 0xFF));
+        // Theme-aware (light/dark) selection colours - looked up each time so a theme switch is honoured.
+        private static Brush SelectedBorderBrush => ThemeService.Brush("Brush.Accent");
+        private static Brush SelectedBackgroundBrush => ThemeService.Brush("Brush.AccentSoft");
 
         private readonly Guid _tabId;
         private string? _selectedPath;
@@ -79,7 +80,7 @@ namespace CommandCenter.View
 
             if (!TryValidateAndCopy(dialog.FileName, out string? copiedPath, out string? error))
             {
-                MessageBox.Show(this, error, "Choose Tab Icon", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ScrollableMessageBox.Show(this, error, "Choose Tab Icon", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 

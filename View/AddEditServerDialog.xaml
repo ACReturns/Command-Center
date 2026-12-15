@@ -4,16 +4,17 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         mc:Ignorable="d"
-        Title="Add Custom Server" Height="360" Width="440"
+        Title="Add Custom Server" SizeToContent="Height" Width="440"
         WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
         ShowInTaskbar="False" WindowStyle="ToolWindow"
+        Style="{StaticResource AppWindowStyle}"
         Loaded="Window_Loaded">
     <!-- Settings -> a BuildSection tab's "+ Add Custom Server" (or a custom entry's "Edit") -
          collects a display name plus enough connection detail to build the LaunchArgument string
          passed to the client executable at launch time (see TabServerEntry.LaunchArgument).
          GameLaunching/IP:Port are the two command keywords the client exes actually understand -
          Raw command is an escape hatch for anything else, typed in directly. -->
-    <Grid Margin="16">
+    <Grid Margin="20,18,20,18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -23,10 +24,10 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="Server name" Margin="0,0,0,4"/>
-        <TextBox Grid.Row="1" x:Name="NameTextBox" Padding="4" Margin="0,0,0,14"/>
+        <TextBlock Grid.Row="0" Text="Server name" Style="{StaticResource FieldLabelText}"/>
+        <TextBox Grid.Row="1" x:Name="NameTextBox" Margin="0,0,0,14"/>
 
-        <TextBlock Grid.Row="2" Text="Connection type" Margin="0,0,0,4"/>
+        <TextBlock Grid.Row="2" Text="Connection type" Style="{StaticResource FieldLabelText}"/>
         <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,14">
             <RadioButton x:Name="GameLaunchingRadio" Content="GameLaunching" GroupName="Mode" Margin="0,0,16,0" IsChecked="True" Checked="Mode_Checked"/>
             <RadioButton x:Name="IpPortRadio" Content="IP:Port" GroupName="Mode" Margin="0,0,16,0" Checked="Mode_Checked"/>
@@ -42,28 +43,28 @@
                     <ColumnDefinition Width="120"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="Host / IP" Margin="0,0,0,4"/>
-                    <TextBox x:Name="HostTextBox" Padding="4"/>
+                    <TextBlock Text="Host / IP" Style="{StaticResource FieldLabelText}"/>
+                    <TextBox x:Name="HostTextBox"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2">
-                    <TextBlock Text="Port" Margin="0,0,0,4"/>
-                    <TextBox x:Name="PortTextBox" Padding="4"/>
+                    <TextBlock Text="Port" Style="{StaticResource FieldLabelText}"/>
+                    <TextBox x:Name="PortTextBox"/>
                 </StackPanel>
             </Grid>
         </StackPanel>
 
         <!-- Raw command: the whole argument is typed in directly - Host/Port above are unused. -->
         <StackPanel Grid.Row="4" x:Name="RawPanel" Margin="0,0,0,14" Visibility="Collapsed">
-            <TextBlock Text="Launch argument" Margin="0,0,0,4"/>
-            <TextBox x:Name="RawTextBox" Padding="4"/>
-            <TextBlock Text="Passed to the client executable exactly as typed." Foreground="#FF888888" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
+            <TextBlock Text="Launch argument" Style="{StaticResource FieldLabelText}"/>
+            <TextBox x:Name="RawTextBox"/>
+            <TextBlock Text="Passed to the client executable exactly as typed." Foreground="{DynamicResource Brush.Faint}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
         </StackPanel>
 
         <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,0,0">
-            <Button x:Name="ConfirmButton" Content="Save" Width="90" Padding="6,5" Margin="0,0,8,0"
-                    IsDefault="True" Click="Confirm_Click"/>
-            <Button x:Name="CancelButton" Content="Cancel" Width="90" Padding="6,5"
+            <Button MinWidth="90" x:Name="CancelButton" Content="Cancel"
                     IsCancel="True" Click="Cancel_Click"/>
+            <Button Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" MinWidth="90" x:Name="ConfirmButton" Content="Save"
+                    IsDefault="True" Click="Confirm_Click"/>
         </StackPanel>
     </Grid>
 </Window>

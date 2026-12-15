@@ -107,7 +107,7 @@ namespace CommandCenter.ViewModel
 
             if (!TryValidateWorldsFile(sourcePath, out string validationError))
             {
-                MessageBox.Show(Application.Current?.MainWindow, $"Couldn't add \"{title}\": {validationError}",
+                ScrollableMessageBox.Show(Application.Current?.MainWindow, $"Couldn't add \"{title}\": {validationError}",
                     "Add New Server", MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
@@ -119,7 +119,7 @@ namespace CommandCenter.ViewModel
             }
             catch (Exception ex)
             {
-                MessageBox.Show(Application.Current?.MainWindow, $"Couldn't add \"{title}\": {ex.Message}",
+                ScrollableMessageBox.Show(Application.Current?.MainWindow, $"Couldn't add \"{title}\": {ex.Message}",
                     "Add New Server", MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
@@ -177,9 +177,10 @@ namespace CommandCenter.ViewModel
                 return;
             }
 
-            var confirm = MessageBox.Show(Application.Current?.MainWindow,
+            var confirm = ScrollableMessageBox.Show(Application.Current?.MainWindow,
                 $"Remove \"{group.Title}\" from Server Status? This also deletes its server status json from the Servers folder.",
-                "Delete Server", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                "Delete Server", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                primaryText: "Delete server", secondaryText: "Cancel", destructive: true);
 
             if (confirm != MessageBoxResult.Yes)
             {

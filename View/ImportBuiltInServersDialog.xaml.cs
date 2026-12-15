@@ -122,7 +122,7 @@ namespace CommandCenter.View
 
             if (selected.Count == 0)
             {
-                MessageBox.Show(this, "Check at least one server to import.", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                ScrollableMessageBox.Show(this, "Check at least one server to import.", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 

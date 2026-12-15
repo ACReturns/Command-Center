@@ -6,7 +6,8 @@
         mc:Ignorable="d"
         Title="Import Built-In Servers" Height="480" Width="460"
         WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
-        ShowInTaskbar="False" WindowStyle="ToolWindow">
+        ShowInTaskbar="False" WindowStyle="ToolWindow"
+        Style="{StaticResource AppWindowStyle}">
     <!-- Settings -> a BuildSection tab's "+ Import Built-In Servers" (see DraftTabViewModel.
          ImportBuiltInServersCommand). Lets any tab - not just one whose own Category happens to
          match - pull in the known-good GMS/CMS/Live server list from LaunchServerCatalog instead
@@ -14,7 +15,7 @@
          Imported entries land as freely-editable Custom rows (see DraftTabViewModel.
          ImportBuiltInServers), not as un-deletable Source.BuiltIn ones - this is a one-time copy
          into a tab that isn't structurally tied to the category being borrowed from. -->
-    <Grid Margin="16">
+    <Grid Margin="20,18,20,18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -23,11 +24,11 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="#FF666666" Margin="0,0,0,10">
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="{DynamicResource Brush.Muted}" Margin="0,0,0,10">
             <Run Text="Pull servers straight from a known-good catalog instead of typing them in by hand."/>
         </TextBlock>
 
-        <TextBlock Grid.Row="1" Text="Catalog" Margin="0,0,0,4"/>
+        <TextBlock Grid.Row="1" Text="Catalog" Style="{StaticResource FieldLabelText}"/>
         <ComboBox Grid.Row="2" x:Name="CategoryCombo" Margin="0,0,0,10"
                   SelectionChanged="CategoryCombo_SelectionChanged">
             <ComboBoxItem Content="GMS" IsSelected="True"/>
@@ -35,19 +36,19 @@
             <ComboBoxItem Content="Live Service Builds"/>
         </ComboBox>
 
-        <Border Grid.Row="3" BorderBrush="#FFE0E0E0" BorderThickness="1">
+        <Border Grid.Row="3" Style="{StaticResource InsetPanel}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <ItemsControl x:Name="RowsControl" Margin="8">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border BorderBrush="#FFEFEFEF" BorderThickness="0,0,0,1" Padding="0,6">
+                            <Border BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1" Padding="0,6">
                                 <StackPanel>
                                     <CheckBox Content="{Binding DisplayName, Mode=OneWay}"
                                               IsChecked="{Binding IsSelected}"
                                               IsEnabled="{Binding CanSelect, Mode=OneWay}"
                                               FontWeight="SemiBold"/>
-                                    <TextBlock Text="{Binding Preview, Mode=OneWay}" FontSize="11" Foreground="#FF888888" Margin="20,2,0,0"/>
-                                    <TextBlock Text="Already on this tab" FontSize="11" FontStyle="Italic" Foreground="#FF999999" Margin="20,2,0,0"
+                                    <TextBlock Text="{Binding Preview, Mode=OneWay}" FontSize="12" FontFamily="{StaticResource Font.Mono}" Foreground="{DynamicResource Brush.Muted}" Margin="24,2,0,0"/>
+                                    <TextBlock Text="Already on this tab" FontSize="11" FontStyle="Italic" Foreground="{DynamicResource Brush.Faint}" Margin="20,2,0,0"
                                                Visibility="{Binding AlreadyAddedVisibility, Mode=OneWay}"/>
                                 </StackPanel>
                             </Border>
@@ -58,10 +59,10 @@
         </Border>
 
         <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button x:Name="ImportButton" Content="Import Selected" Width="120" Padding="6,5" Margin="0,0,8,0"
-                    IsDefault="True" Click="Import_Click"/>
-            <Button x:Name="CancelButton" Content="Cancel" Width="90" Padding="6,5"
+            <Button MinWidth="90" x:Name="CancelButton" Content="Cancel"
                     IsCancel="True" Click="Cancel_Click"/>
+            <Button Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" MinWidth="90" x:Name="ImportButton" Content="Import Selected"
+                    IsDefault="True" Click="Import_Click"/>
         </StackPanel>
     </Grid>
 </Window>

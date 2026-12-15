@@ -96,6 +96,12 @@ namespace CommandCenter.Model
         // behavior exactly.
         public bool RunAsAdministrator { get; set; } = false;
 
+        // Dark mode slider (title bar + Settings > Application). Light is the default; flipping the
+        // slider applies the theme instantly AND saves settings.json right away (not on Save
+        // Settings), so the choice survives closing the app - see MainViewModel.IsDarkMode and
+        // ThemeService. A settings.json saved before this existed deserializes to false (light).
+        public bool DarkMode { get; set; } = false;
+
         // Google Sheets URL the Maintenance Version Verification tab pulls Ver/Tag/Checksum rows
         // from - see MaintenanceDefaults.SheetUrl and MaintenanceVerificationViewModel.SheetUrl,
         // which falls back to the same default if this is ever blank. An existing settings.json

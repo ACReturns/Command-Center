@@ -51,7 +51,7 @@ namespace CommandCenter.View
         {
             if (string.IsNullOrWhiteSpace(ServerName))
             {
-                MessageBox.Show(this, "Enter a name for the server.", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                ScrollableMessageBox.Show(this, "Enter a name for the server.", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -59,13 +59,13 @@ namespace CommandCenter.View
             {
                 if (string.IsNullOrWhiteSpace(RawArgument))
                 {
-                    MessageBox.Show(this, "Enter the launch argument to pass to the client executable.", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                    ScrollableMessageBox.Show(this, "Enter the launch argument to pass to the client executable.", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
             }
             else if (string.IsNullOrWhiteSpace(Host) || string.IsNullOrWhiteSpace(Port))
             {
-                MessageBox.Show(this, "Enter both a host/IP and a port.", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                ScrollableMessageBox.Show(this, "Enter both a host/IP and a port.", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 

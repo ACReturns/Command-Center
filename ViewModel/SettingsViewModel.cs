@@ -38,6 +38,7 @@ namespace CommandCenter.ViewModel
 
             AddTabCommand = new RelayCommand(_ => AddTab());
             SaveCommand = new RelayCommand(_ => Save(), _ => IsDirty);
+            DiscardCommand = new RelayCommand(_ => { DiscardChanges(); StatusText = "Changes discarded."; }, _ => IsDirty);
 
             LoadDraftFromLive();
         }
@@ -153,6 +154,8 @@ namespace CommandCenter.ViewModel
 
         public RelayCommand AddTabCommand { get; }
         public RelayCommand SaveCommand { get; }
+        // "Discard" next to Save settings in the pinned header - throws the drafts away.
+        public RelayCommand DiscardCommand { get; }
 
         // Settings > Updates card (version stamp + Check for Updates + Confluence sign-in). Not part
         // of the draft/Save flow - everything on it acts or saves immediately.

@@ -33,6 +33,13 @@ namespace CommandCenter
             // is now installed (see AppUpdateService). Best-effort, never blocks startup.
             CommandCenter.Services.AppUpdateService.FinalizePendingInstall();
 
+            // Paint in the user's saved theme before any window exists (no light-mode flash for
+            // dark-mode users). Settings load failures just fall back to the default light theme.
+            bool dark = false;
+            try { dark = new SettingsService().Load().DarkMode; } catch (Exception) { }
+            ThemeService.Initialize();
+            ThemeService.Apply(dark);
+
             base.OnStartup(e);
         }
 

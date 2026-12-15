@@ -5,15 +5,16 @@
         Title="Sign in to Google"
         Width="980" Height="760"
         WindowStartupLocation="CenterOwner"
-        ShowInTaskbar="False">
+        ShowInTaskbar="False"
+        Style="{StaticResource AppWindowStyle}">
     <DockPanel>
-        <Border DockPanel.Dock="Top" Background="#FFFF8C00" Padding="10,6">
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Brush.InfoBg}" BorderBrush="{DynamicResource Brush.InfoBorder}" BorderThickness="0,0,0,1" Padding="14,8">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Done" Padding="14,3" Click="Done_Click"/>
+                <Button DockPanel.Dock="Right" Content="Done" Style="{StaticResource PrimaryButton}" Click="Done_Click"/>
                 <TextBlock x:Name="StatusText"
                            VerticalAlignment="Center"
                            FontWeight="SemiBold"
-                           Foreground="Black"
+                           Foreground="{DynamicResource Brush.InfoText}"
                            TextWrapping="Wrap"
                            Margin="0,0,10,0"
                            Text="Sign in with your work Google account. This window closes on its own once the Google page (sheet or Drive folder) opens."/>

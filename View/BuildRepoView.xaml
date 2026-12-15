@@ -6,7 +6,7 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
-        <Style x:Key="ToolbarButton" TargetType="Button">
+        <Style x:Key="ToolbarButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Padding" Value="10,4"/>
             <Setter Property="Margin" Value="6,0,0,0"/>
             <Setter Property="MinWidth" Value="90"/>
@@ -16,44 +16,21 @@
         <Style x:Key="SignInButton" TargetType="Button" BasedOn="{StaticResource ToolbarButton}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding NeedsSignIn}" Value="True">
-                    <Setter Property="Background" Value="#FFFF8C00"/>
-                    <Setter Property="FontWeight" Value="Bold"/>
+                    <Setter Property="Background" Value="{DynamicResource Brush.Accent}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.OnAccent}"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
 
-        <!-- Round floating-action-style (+) toggle: shows "+" collapsed, "−" expanded -->
-        <Style x:Key="FabToggle" TargetType="ToggleButton">
-            <Setter Property="Width" Value="22"/>
-            <Setter Property="Height" Value="22"/>
-            <Setter Property="Margin" Value="0,0,6,0"/>
+        <!-- Expand/collapse chevron for tree rows (was a round "+" button): points right when
+             collapsed, down when expanded. Same look as every other expander in the app. -->
+        <Style x:Key="FabToggle" TargetType="ToggleButton" BasedOn="{StaticResource TreeExpanderToggle}">
+            <Setter Property="Width" Value="18"/>
+            <Setter Property="Height" Value="18"/>
+            <Setter Property="Margin" Value="0,0,4,0"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Focusable" Value="False"/>
             <Setter Property="ToolTip" Value="Show / hide contents"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ToggleButton">
-                        <Grid>
-                            <Ellipse x:Name="Circle" Fill="#FF3D85C6">
-                                <Ellipse.Effect>
-                                    <DropShadowEffect BlurRadius="4" ShadowDepth="1" Opacity="0.35"/>
-                                </Ellipse.Effect>
-                            </Ellipse>
-                            <TextBlock x:Name="Sign" Text="+" Foreground="White" FontWeight="Bold" FontSize="15"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Sign" Property="Text" Value="−"/>
-                                <Setter TargetName="Circle" Property="Fill" Value="#FF1F5F99"/>
-                            </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Circle" Property="Fill" Value="#FF5A9BD5"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
         <!-- Tree rows: FAB toggle (folders only - hidden but space-holding for files) + glyph + name -->
@@ -64,14 +41,14 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="TreeViewItem">
                         <StackPanel>
-                            <Border x:Name="Bd" Padding="4,3" CornerRadius="4" Background="Transparent" SnapsToDevicePixels="True">
+                            <Border x:Name="Bd" Padding="4,4" CornerRadius="4" Background="Transparent" SnapsToDevicePixels="True">
                                 <DockPanel>
                                     <ToggleButton x:Name="Fab" DockPanel.Dock="Left" Style="{StaticResource FabToggle}"
                                                   IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"/>
                                     <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
                                 </DockPanel>
                             </Border>
-                            <ItemsPresenter x:Name="ItemsHost" Margin="26,0,0,0"/>
+                            <ItemsPresenter x:Name="ItemsHost" Margin="18,0,0,0"/>
                         </StackPanel>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsExpanded" Value="False">
@@ -84,10 +61,10 @@
                                 <Setter TargetName="Fab" Property="Visibility" Value="Collapsed"/>
                             </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#FFEFF5FB"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Raised}"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#FFCCE4F7"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.AccentSoft}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -110,16 +87,16 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
                         <Border x:Name="Bd" Padding="14,5" CornerRadius="4,4,0,0" Background="Transparent"
-                                BorderBrush="Transparent" BorderThickness="0,0,0,3">
+                                BorderBrush="Transparent" BorderThickness="0,0,0,2">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#FFEFF5FB"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Raised}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF3D85C6"/>
-                                <Setter TargetName="Bd" Property="Background" Value="#FFE3EEF9"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Raised}"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
@@ -139,16 +116,16 @@
                               ToolTip="{Binding BatchToolTip}"
                               IsEnabled="{Binding DataContext.IsNotBusy, RelativeSource={RelativeSource AncestorType=TreeView}}"
                               Visibility="{Binding IsBatchEligible, Converter={StaticResource BoolToVis}}"/>
-                    <TextBlock x:Name="Glyph" Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" FontSize="14"
-                               VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#FF3D85C6"/>
+                    <TextBlock x:Name="Glyph" Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
+                               VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource Brush.Path}"/>
                     <TextBlock x:Name="NameText" Text="{Binding Name}" VerticalAlignment="Center"/>
                     <!-- Full = New Build (red), Partial = Patch (blue). When the "Patch" option is on, Full is
                          overlaid instead of replacing the build, so its tag flips to Patch to match. -->
                     <Border x:Name="ModeTag" CornerRadius="3" Padding="5,0" Margin="8,0,0,0" VerticalAlignment="Center"
-                            Background="#FF3D85C6" Visibility="{Binding HasModeTag, Converter={StaticResource BoolToVis}}">
-                        <TextBlock x:Name="ModeTagText" Text="Patch" Foreground="White" FontSize="11"/>
+                            Background="{DynamicResource Brush.Accent}" Visibility="{Binding HasModeTag, Converter={StaticResource BoolToVis}}">
+                        <TextBlock x:Name="ModeTagText" Text="Patch" Foreground="{DynamicResource Brush.OnAccent}" FontSize="11" FontWeight="SemiBold"/>
                     </Border>
-                    <TextBlock Text="{Binding SizeText}" Margin="10,0,0,0" Foreground="#FF666666" FontSize="11" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding SizeText}" Margin="10,0,0,0" Foreground="{DynamicResource Brush.Faint}" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" VerticalAlignment="Center"/>
                     <TextBlock Text="  loading..." Opacity="0.6" FontStyle="Italic" VerticalAlignment="Center"
                                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}"/>
                 </StackPanel>
@@ -162,14 +139,14 @@
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Kind}" Value="DocFolder">
                     <Setter TargetName="NameText" Property="FontWeight" Value="SemiBold"/>
-                    <Setter TargetName="Glyph" Property="Foreground" Value="#FF8E5BB5"/>
+                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource Brush.AccentText}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Kind}" Value="Build">
                         <Setter TargetName="NameText" Property="FontWeight" Value="SemiBold"/>
-                        <Setter TargetName="Glyph" Property="Foreground" Value="#FF1E7B34"/>
+                        <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource Brush.Success}"/>
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Kind}" Value="File">
-                        <Setter TargetName="Glyph" Property="Foreground" Value="#FF666666"/>
+                        <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource Brush.Muted}"/>
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Kind}" Value="Message">
                         <Setter TargetName="NameText" Property="FontStyle" Value="Italic"/>
@@ -180,7 +157,7 @@
                             <Condition Binding="{Binding IsFullItem}" Value="True"/>
                             <Condition Binding="{Binding DataContext.PatchAfterDownload, RelativeSource={RelativeSource AncestorType=TreeView}}" Value="False"/>
                         </MultiDataTrigger.Conditions>
-                        <Setter TargetName="ModeTag" Property="Background" Value="#FFB3261E"/>
+                        <Setter TargetName="ModeTag" Property="Background" Value="{DynamicResource Brush.DangerButton}"/>
                         <Setter TargetName="ModeTagText" Property="Text" Value="New Build"/>
                     </MultiDataTrigger>
                 </HierarchicalDataTemplate.Triggers>
@@ -190,7 +167,7 @@
     <!-- Auto-fit: the grid fills the visible area (Height = viewport), but never shrinks below what
          every element needs (MinHeight, kept up to date in code-behind). On first show the window
          grows to fit that; if the screen is too small for it, this scrolls instead of clipping. -->
-    <ScrollViewer x:Name="RootScroll" Padding="12" Focusable="False"
+    <ScrollViewer x:Name="RootScroll" Padding="20,16,20,16" Focusable="False"
                   VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <Grid x:Name="RootGrid" Height="{Binding ViewportHeight, ElementName=RootScroll}">
         <Grid.RowDefinitions>
@@ -207,23 +184,23 @@
                 <Button Content="Refresh" Command="{Binding RefreshCommand}" Style="{StaticResource ToolbarButton}"/>
             </StackPanel>
             <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="Build Repo" FontSize="16" FontWeight="Bold"/>
-                <TextBlock Opacity="0.75" TextWrapping="Wrap" Text="{Binding HeaderHint}"/>
+                <TextBlock Text="Build Repo" Style="{StaticResource HeadingText}"/>
+                <TextBlock Style="{StaticResource MutedText}" Margin="0,2,0,0" Text="{Binding HeaderHint}"/>
                 <!-- Builds = Build folder per version (as before). Documentation = each version's Commodity/Checklist
                      folders; downloads go into the target tab's Documents for that version. -->
-                <Border BorderBrush="#33000000" BorderThickness="0,0,0,1" Margin="0,8,0,0">
+                <Border BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1" Margin="0,8,0,0">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton GroupName="RepoView" Style="{StaticResource ViewTab}" IsChecked="{Binding IsBuildsView, Mode=TwoWay}"
                                      IsEnabled="{Binding IsNotBusy}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE7B8;" FontFamily="Segoe MDL2 Assets" Foreground="#FF1E7B34" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBlock Text="&#xE7B8;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{DynamicResource Brush.Success}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                 <TextBlock Text="Builds" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton GroupName="RepoView" Style="{StaticResource ViewTab}" IsChecked="{Binding IsDocumentsView, Mode=TwoWay}"
                                      IsEnabled="{Binding IsNotBusy}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE9D5;" FontFamily="Segoe MDL2 Assets" Foreground="#FF8E5BB5" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBlock Text="&#xE9D5;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{DynamicResource Brush.AccentText}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                 <TextBlock Text="Documentation" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
@@ -235,7 +212,7 @@
         <!-- Repo trees. Builds: MapleStory (GMS) > version > builds (from each version's Build folder) > contents.
              Documentation: MapleStory (GMS) > version > Commodity / Checklist > contents. Two separate trees so
              each keeps its own expanded rows and selection when switching. -->
-        <Border Grid.Row="1" BorderBrush="#33000000" BorderThickness="1" CornerRadius="4">
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="6">
             <Grid>
                 <TreeView ItemsSource="{Binding RootNodes}"
                           ItemContainerStyle="{StaticResource RepoTreeItem}"
@@ -251,7 +228,7 @@
         </Border>
 
         <!-- Download panel -->
-        <Border x:Name="DownloadPanel" Grid.Row="2" BorderBrush="#33000000" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,8"
+        <Border x:Name="DownloadPanel" Grid.Row="2" Style="{StaticResource Card}" Margin="0,12"
                 SizeChanged="DownloadPanel_SizeChanged">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -266,7 +243,7 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <TextBlock Grid.Row="0" Grid.Column="0" Text="Selected:" FontWeight="SemiBold" Margin="0,0,10,6" VerticalAlignment="Center"/>
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Selected:" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Muted}" Margin="0,0,10,6" VerticalAlignment="Center"/>
                 <DockPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,6">
                     <Button DockPanel.Dock="Right" Content="Clear Batch" Command="{Binding ClearBatchCommand}" Padding="10,3" Margin="8,0,0,0"
                             VerticalAlignment="Center" Visibility="{Binding ShowClearBatch, Converter={StaticResource BoolToVis}}"/>
@@ -276,7 +253,7 @@
                 <!-- Rows 1-2 (target tab + its directory) are hidden in Transfer Build mode, which has its
                      own Source/Target pickers below. Always shown in the Documentation view, where row 2 is
                      the tab's Documents folder for the selected version instead of its build folder. -->
-                <TextBlock Grid.Row="1" Grid.Column="0" Text="Download for tab:" FontWeight="SemiBold" Margin="0,0,10,6" VerticalAlignment="Center"
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Download for tab:" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Muted}" Margin="0,0,10,6" VerticalAlignment="Center"
                            Visibility="{Binding ShowTargetRows, Converter={StaticResource BoolToVis}}"/>
                 <DockPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,6"
                            Visibility="{Binding ShowTargetRows, Converter={StaticResource BoolToVis}}">
@@ -286,15 +263,16 @@
                               IsEnabled="{Binding IsNotBusy}"/>
                 </DockPanel>
 
-                <TextBlock Grid.Row="2" Grid.Column="0" Text="{Binding TargetPathLabel}" FontWeight="SemiBold" Margin="0,0,10,6" VerticalAlignment="Center"
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="{Binding TargetPathLabel}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Muted}" Margin="0,0,10,6" VerticalAlignment="Center"
                            Visibility="{Binding ShowTargetRows, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding TargetBuildPathText}" TextWrapping="Wrap" Margin="0,0,0,6" VerticalAlignment="Center"
                            Visibility="{Binding ShowTargetRows, Converter={StaticResource BoolToVis}}">
                     <TextBlock.Style>
-                        <Style TargetType="TextBlock">
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource MonoText}">
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Path}"/>
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding TargetHasNoBuildPath}" Value="True">
-                                    <Setter Property="Foreground" Value="#FFB3261E"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -302,9 +280,9 @@
                 </TextBlock>
 
                 <!-- Row 3: Builds view only - documentation is just downloaded, never extracted. -->
-                <TextBlock Grid.Row="3" Grid.Column="0" Text="After download:" FontWeight="SemiBold" Margin="0,2,10,8" VerticalAlignment="Top"
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="After download:" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Muted}" Margin="0,2,10,8" VerticalAlignment="Top"
                            Visibility="{Binding IsBuildsView, Converter={StaticResource BoolToVis}}"/>
-                <TextBlock Grid.Row="3" Grid.Column="1" Margin="0,2,0,8" TextWrapping="Wrap" Foreground="#FF666666" FontStyle="Italic"
+                <TextBlock Grid.Row="3" Grid.Column="1" Margin="0,2,0,8" TextWrapping="Wrap" Foreground="{DynamicResource Brush.Muted}" FontStyle="Italic"
                            Visibility="{Binding IsDocumentsView, Converter={StaticResource BoolToVis}}"
                            Text="Files are downloaded as-is into the folder above (Google Docs/Sheets/Slides are saved as .docx/.xlsx/.pptx). A single file goes straight into the folder; a folder keeps its own name with its contents inside. Tick several items from one version to download them together. Nothing is extracted, and the build folder isn't touched."/>
                 <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,2,0,8"
@@ -315,13 +293,13 @@
                     <CheckBox IsChecked="{Binding ExtractAfterDownload, Mode=TwoWay}" IsEnabled="{Binding IsNotBusy}" Margin="0,0,0,6">
                         <TextBlock TextWrapping="Wrap">
                             <Run Text="New Build" FontWeight="SemiBold"/>
-                            <Run Text=" - Downloads the files, extracts them, then applies Full_*.zip exactly like the New Build button (the current build is DELETED and replaced). Anything else (Partial Client folders / Partial_*.zip) is then applied on top like Patch." Foreground="#FF666666"/>
+                            <Run Text=" - Downloads the files, extracts them, then applies Full_*.zip exactly like the New Build button (the current build is DELETED and replaced). Anything else (Partial Client folders / Partial_*.zip) is then applied on top like Patch." Foreground="{DynamicResource Brush.Muted}"/>
                         </TextBlock>
                     </CheckBox>
                     <CheckBox IsChecked="{Binding PatchAfterDownload, Mode=TwoWay}" IsEnabled="{Binding IsNotBusy}" Margin="0,0,0,6">
                         <TextBlock TextWrapping="Wrap">
                             <Run Text="Patch" FontWeight="SemiBold"/>
-                            <Run Text=" - Downloads the files, extracts them, then applies everything (Full_*.zip included) exactly like the Patch button: the current build is KEPT and new files are copied over it, overwriting only files with the same name. Partial Client folders are merged in order, nested archives unpacked, AdminClient/Bin flattened." Foreground="#FF666666"/>
+                            <Run Text=" - Downloads the files, extracts them, then applies everything (Full_*.zip included) exactly like the Patch button: the current build is KEPT and new files are copied over it, overwriting only files with the same name. Partial Client folders are merged in order, nested archives unpacked, AdminClient/Bin flattened." Foreground="{DynamicResource Brush.Muted}"/>
                         </TextBlock>
                     </CheckBox>
                     </StackPanel>
@@ -331,7 +309,7 @@
                     <CheckBox IsChecked="{Binding UseLocalFiles, Mode=TwoWay}" IsEnabled="{Binding IsNotBusy}" Margin="0,0,0,6">
                         <TextBlock TextWrapping="Wrap">
                             <Run Text="Local Files" FontWeight="SemiBold"/>
-                            <Run Text=" - Skip Google Drive and work with what's already on this PC: extract .zip/.7z files into a tab, or transfer one tab's existing build into another." Foreground="#FF666666"/>
+                            <Run Text=" - Skip Google Drive and work with what's already on this PC: extract .zip/.7z files into a tab, or transfer one tab's existing build into another." Foreground="{DynamicResource Brush.Muted}"/>
                         </TextBlock>
                     </CheckBox>
 
@@ -341,19 +319,19 @@
                         <RadioButton GroupName="LocalSubMode" IsChecked="{Binding IsLocalExtractMode, Mode=TwoWay}" IsEnabled="{Binding IsNotBusy}" Margin="0,0,0,4">
                             <TextBlock TextWrapping="Wrap">
                                 <Run Text="Extract local archives" FontWeight="SemiBold"/>
-                                <Run Text=" - Apply .zip/.7z files from this PC into the tab above, in the order listed." Foreground="#FF666666"/>
+                                <Run Text=" - Apply .zip/.7z files from this PC into the tab above, in the order listed." Foreground="{DynamicResource Brush.Muted}"/>
                             </TextBlock>
                         </RadioButton>
                         <RadioButton GroupName="LocalSubMode" IsChecked="{Binding IsLocalTransferMode, Mode=TwoWay}" IsEnabled="{Binding IsNotBusy}">
                             <TextBlock TextWrapping="Wrap">
                                 <Run Text="Transfer existing build content" FontWeight="SemiBold"/>
-                                <Run Text=" - Move everything from one build tab into another (build files, Documents, Version Number). The Source is left empty and shows its last known version." Foreground="#FF666666"/>
+                                <Run Text=" - Move everything from one build tab into another (build files, Documents, Version Number). The Source is left empty and shows its last known version." Foreground="{DynamicResource Brush.Muted}"/>
                             </TextBlock>
                         </RadioButton>
                     </StackPanel>
 
                     <Border Visibility="{Binding ShowLocalExtractPanel, Converter={StaticResource BoolToVis}}"
-                            BorderBrush="#33000000" BorderThickness="1" CornerRadius="4" Padding="8" Margin="20,0,0,6" Background="#FFF7FAFD">
+                            BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="20,0,0,6" Background="{DynamicResource Brush.Inset}">
                         <StackPanel>
                             <DockPanel Margin="0,0,0,6">
                                 <Button DockPanel.Dock="Left" Content="Add Files..." Command="{Binding AddLocalFilesCommand}" Padding="10,3"/>
@@ -370,10 +348,10 @@
                                 <TextBox Text="{Binding LocalVersionNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsNotBusy}"
                                          MinWidth="160" MaxWidth="260" HorizontalAlignment="Left" VerticalContentAlignment="Center" Padding="3,2"
                                          ToolTip="Stamped onto the target tab's Version Number when the extract finishes (e.g. 271.4.0 (1TC)). Leave blank to keep the tab's current one."/>
-                                <TextBlock Text="  leave blank to keep the tab's current version" Foreground="#FF888888" FontStyle="Italic" VerticalAlignment="Center"/>
+                                <TextBlock Text="  leave blank to keep the tab's current version" Foreground="{DynamicResource Brush.Faint}" FontStyle="Italic" VerticalAlignment="Center"/>
                             </DockPanel>
 
-                            <TextBlock Text="{Binding LocalFilesSummary}" Foreground="#FF666666" FontStyle="Italic" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                            <TextBlock Text="{Binding LocalFilesSummary}" Foreground="{DynamicResource Brush.Muted}" FontStyle="Italic" TextWrapping="Wrap" Margin="0,0,0,6"/>
 
                             <ListBox x:Name="LocalFilesList" ItemsSource="{Binding LocalFiles}" MaxHeight="220" MinHeight="60"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
@@ -392,36 +370,36 @@
                                         <Grid>
                                         <DockPanel Margin="0,2" Background="Transparent" Cursor="SizeAll" ToolTip="{Binding FullPath}">
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Cursor="Arrow">
-                                                <Button Content="✕" Width="26" Padding="0,1" ToolTip="Remove from list"
+                                                <Button Content="&#xE711;" Style="{StaticResource IconButton}" ToolTip="Remove from list"
                                                         Command="{Binding DataContext.RemoveLocalFileCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                                         CommandParameter="{Binding}"/>
                                             </StackPanel>
-                                            <TextBlock DockPanel.Dock="Left" Text="&#xE76F;" FontFamily="Segoe MDL2 Assets" Foreground="#FF999999"
+                                            <TextBlock DockPanel.Dock="Left" Text="&#xE76F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{DynamicResource Brush.Faint}"
                                                        VerticalAlignment="Center" Margin="0,0,6,0" ToolTip="Drag to reorder"/>
                                             <TextBlock DockPanel.Dock="Left" Text="{Binding Position, StringFormat={}{0}.}" FontWeight="SemiBold"
                                                        MinWidth="22" VerticalAlignment="Center"/>
                                             <Border DockPanel.Dock="Left" CornerRadius="3" Padding="5,0" Margin="0,0,8,0" VerticalAlignment="Center">
                                                 <Border.Style>
                                                     <Style TargetType="Border">
-                                                        <Setter Property="Background" Value="#FF3D85C6"/>
+                                                        <Setter Property="Background" Value="{DynamicResource Brush.Accent}"/>
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding ModeText}" Value="New Build">
-                                                                <Setter Property="Background" Value="#FFB3261E"/>
+                                                                <Setter Property="Background" Value="{DynamicResource Brush.DangerButton}"/>
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Border.Style>
-                                                <TextBlock Text="{Binding ModeText}" Foreground="White" FontSize="11"/>
+                                                <TextBlock Text="{Binding ModeText}" Foreground="{DynamicResource Brush.OnAccent}" FontSize="11" FontWeight="SemiBold"/>
                                             </Border>
                                             <StackPanel VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Text="{Binding Folder}" Foreground="#FF888888" FontSize="10.5" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Folder}" Foreground="{DynamicResource Brush.PathDim}" FontFamily="{StaticResource Font.Mono}" FontSize="11" TextTrimming="CharacterEllipsis"/>
                                             </StackPanel>
                                         </DockPanel>
                                         <Border x:Name="DropTop" Height="3" VerticalAlignment="Top" Margin="0,-2,0,0"
-                                                Background="#FF1E88E5" IsHitTestVisible="False" Visibility="Collapsed"/>
+                                                Background="{DynamicResource Brush.Accent}" IsHitTestVisible="False" Visibility="Collapsed"/>
                                         <Border x:Name="DropBottom" Height="3" VerticalAlignment="Bottom" Margin="0,0,0,-2"
-                                                Background="#FF1E88E5" IsHitTestVisible="False" Visibility="Collapsed"/>
+                                                Background="{DynamicResource Brush.Accent}" IsHitTestVisible="False" Visibility="Collapsed"/>
                                         </Grid>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
@@ -432,7 +410,7 @@
                     <!-- Transfer panel (Local Files -> Transfer). Each dropdown leaves out whatever the other
                          one has selected. -->
                     <Border Visibility="{Binding UseTransfer, Converter={StaticResource BoolToVis}}"
-                            BorderBrush="#33000000" BorderThickness="1" CornerRadius="4" Padding="8" Margin="20,0,0,6" Background="#FFF7FAFD">
+                            BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="20,0,0,6" Background="{DynamicResource Brush.Inset}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
@@ -446,74 +424,75 @@
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Source:" FontWeight="SemiBold" Margin="0,0,10,2" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Source:" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Muted}" Margin="0,0,10,2" VerticalAlignment="Center"/>
                             <DockPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,2">
                                 <Button DockPanel.Dock="Right" Content="Open Folder" Command="{Binding OpenTransferSourceFolderCommand}" Padding="10,3" Margin="8,0,0,0"/>
                                 <ComboBox ItemsSource="{Binding TransferSourceOptions}" SelectedItem="{Binding TransferSource, Mode=TwoWay}"
                                           DisplayMemberPath="TransferDisplay" MinWidth="220" HorizontalAlignment="Left"
                                           IsEnabled="{Binding IsNotBusy}"/>
                             </DockPanel>
-                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding TransferSourcePathText}" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,8">
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding TransferSourcePathText}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,8">
                                 <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="#FF666666"/>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource MonoText}">
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Path}"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding TransferSourceHasProblem}" Value="True">
-                                                <Setter Property="Foreground" Value="#FFB3261E"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}"/>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
 
-                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Target:" FontWeight="SemiBold" Margin="0,0,10,2" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Target:" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Muted}" Margin="0,0,10,2" VerticalAlignment="Center"/>
                             <DockPanel Grid.Row="2" Grid.Column="1" Margin="0,0,0,2">
                                 <Button DockPanel.Dock="Right" Content="Open Folder" Command="{Binding OpenTransferTargetFolderCommand}" Padding="10,3" Margin="8,0,0,0"/>
                                 <ComboBox ItemsSource="{Binding TransferTargetOptions}" SelectedItem="{Binding TransferTarget, Mode=TwoWay}"
                                           DisplayMemberPath="TransferDisplay" MinWidth="220" HorizontalAlignment="Left"
                                           IsEnabled="{Binding IsNotBusy}"/>
                             </DockPanel>
-                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding TransferTargetPathText}" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,8">
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding TransferTargetPathText}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,8">
                                 <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="#FF666666"/>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource MonoText}">
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Path}"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding TransferTargetHasProblem}" Value="True">
-                                                <Setter Property="Foreground" Value="#FFB3261E"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}"/>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
 
-                            <TextBlock Grid.Row="4" Grid.ColumnSpan="2" Text="{Binding TransferSummary}" Foreground="#FF666666" FontStyle="Italic" TextWrapping="Wrap"/>
+                            <TextBlock Grid.Row="4" Grid.ColumnSpan="2" Text="{Binding TransferSummary}" Foreground="{DynamicResource Brush.Muted}" FontStyle="Italic" TextWrapping="Wrap"/>
                         </Grid>
                     </Border>
 
-                    <TextBlock Text="None checked = just download the files into the Current Build directory, no extraction." Foreground="#FF666666" FontStyle="Italic" TextWrapping="Wrap"
+                    <TextBlock Text="None checked = just download the files into the Current Build directory, no extraction." Foreground="{DynamicResource Brush.Muted}" FontStyle="Italic" TextWrapping="Wrap"
                                Visibility="{Binding IsNotLocalMode, Converter={StaticResource BoolToVis}}"/>
                 </StackPanel>
 
                 <DockPanel Grid.Row="4" Grid.ColumnSpan="2">
                     <Button DockPanel.Dock="Left" Content="{Binding DownloadButtonText}" Command="{Binding DownloadCommand}"
-                            Padding="14,5" MinWidth="150" FontWeight="SemiBold"/>
+                            Style="{StaticResource PrimaryButton}" Padding="16,6" MinWidth="150"/>
                     <Button DockPanel.Dock="Right" Content="{Binding CancelButtonText}" Command="{Binding CancelCommand}" Padding="12,5" Margin="8,0,0,0"
                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
                     <Button DockPanel.Dock="Right" Content="Resume" Command="{Binding ResumeCommand}" Padding="12,5" Margin="8,0,0,0"
                             FontWeight="SemiBold" ToolTip="Continue the interrupted download from where it stopped"
                             Visibility="{Binding IsAwaitingResume, Converter={StaticResource BoolToVis}}"/>
                     <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-                        <ProgressBar Height="14" Value="{Binding ProgressPercent, Mode=OneWay}" Maximum="100"
+                        <ProgressBar Height="6" Value="{Binding ProgressPercent, Mode=OneWay}" Maximum="100"
                                      IsIndeterminate="{Binding IsProgressIndeterminate, Mode=OneWay}"
                                      Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
-                        <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Margin="0,2,0,0" Opacity="0.85"/>
+                        <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Margin="0,4,0,0" Style="{StaticResource MutedText}"/>
                     </StackPanel>
                 </DockPanel>
             </Grid>
         </Border>
 
         <!-- Log -->
-        <TextBox Grid.Row="3" Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas" FontSize="11"
+        <TextBox Grid.Row="3" Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" Style="{StaticResource MonoTextBox}" FontSize="11.5"
+                 VerticalContentAlignment="Top" Foreground="{DynamicResource Brush.Muted}"
                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap"
                  TextChanged="Log_TextChanged"/>
     </Grid>

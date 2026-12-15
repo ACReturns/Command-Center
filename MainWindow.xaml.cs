@@ -44,7 +44,9 @@ namespace CommandCenter
 
         private void UpdateMaximizeRestoreToolTip()
         {
-            MaximizeRestoreButton.ToolTip = WindowState == WindowState.Maximized ? "Restore" : "Maximize";
+            bool maximized = WindowState == WindowState.Maximized;
+            MaximizeRestoreButton.ToolTip = maximized ? "Restore" : "Maximize";
+            MaximizeRestoreButton.Content = maximized ? "\uE923" : "\uE922"; // Segoe icon font: restore / maximize
         }
     }
 }

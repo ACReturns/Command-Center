@@ -776,7 +776,8 @@ namespace CommandCenter.ViewModel
                     confirmMessage,
                     "Confirm New Build",
                     MessageBoxButton.YesNo,
-                    MessageBoxImage.Warning);
+                    MessageBoxImage.Warning,
+                    primaryText: "Replace build", secondaryText: "Cancel", destructive: true);
 
                 if (confirm != MessageBoxResult.Yes)
                 {
@@ -1007,7 +1008,8 @@ namespace CommandCenter.ViewModel
                 $"The {SectionTitle} folder will be cleared first, and then the entire contents of the source folder will be moved into it. This can't be undone. Continue?",
                 "Confirm Push to Live",
                 MessageBoxButton.YesNo,
-                MessageBoxImage.Warning);
+                MessageBoxImage.Warning,
+                primaryText: "Push to Live", secondaryText: "Cancel", destructive: true);
 
             if (confirm != MessageBoxResult.Yes)
             {
@@ -1340,7 +1342,8 @@ namespace CommandCenter.ViewModel
                 "Delete Debug Command",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning,
-                MessageBoxResult.No);
+                MessageBoxResult.No,
+                primaryText: "Delete", secondaryText: "Cancel", destructive: true);
 
             if (result != MessageBoxResult.Yes)
             {
@@ -1783,7 +1786,8 @@ namespace CommandCenter.ViewModel
                 "Delete Document",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning,
-                MessageBoxResult.No);
+                MessageBoxResult.No,
+                primaryText: "Delete", secondaryText: "Cancel", destructive: true);
 
             if (result != MessageBoxResult.Yes)
             {

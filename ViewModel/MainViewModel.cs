@@ -201,13 +201,18 @@ namespace CommandCenter.ViewModel
                 {
                     OnPropertyChanged(nameof(StorageTrackerText));
                     OnPropertyChanged(nameof(IsStorageLow));
-                    OnPropertyChanged(nameof(StorageBackgroundBrush));
-                    OnPropertyChanged(nameof(StorageBorderBrush));
-                    OnPropertyChanged(nameof(StorageForegroundBrush));
+                    OnPropertyChanged(nameof(HasStorageStatus));
+                    OnPropertyChanged(nameof(StorageDriveText));
+                    OnPropertyChanged(nameof(StorageFreeText));
+                    OnPropertyChanged(nameof(StorageTotalText));
+                    OnPropertyChanged(nameof(StorageUsedFraction));
+                    OnPropertyChanged(nameof(StorageNoteText));
+                    OnPropertyChanged(nameof(StorageMeterBrush));
                 }
             }
         }
 
+        // Full sentence (status bar tooltip).
         public string StorageTrackerText => StorageStatus switch
         {
             null => "Storage: no build path configured yet.",
@@ -216,30 +221,54 @@ namespace CommandCenter.ViewModel
         };
 
         public bool IsStorageLow => StorageStatus?.IsLow ?? false;
+        public bool HasStorageStatus => StorageStatus != null;
 
-        // Storage tracker color gradient: green while space is comfortable, sliding smoothly
-        // through yellow/orange to red as free space drops toward LowSpaceThresholdBytes (60GB) -
-        // so the space situation is visible at a glance well before it becomes a hard warning,
-        // rather than the bar jumping from "fine" to "low" with nothing in between.
-        // Background/border are pastel tints of that same color; the text uses a darker,
-        // more saturated shade of it so it always reads clearly against its own background.
+        // Pieces of the bottom "Disk space" status bar: "C:" [meter] "261.4 GB free" "of 931 GB" ... note.
+        public string StorageDriveText => StorageStatus?.DriveLabel.TrimEnd('\\') ?? string.Empty;
+        public string StorageFreeText => StorageStatus is { } s ? $"{s.FreeGigabytes:F1} GB free" : "No build path configured yet";
+        public string StorageTotalText => StorageStatus is { TotalGigabytes: > 0 } s ? $"of {s.TotalGigabytes:F0} GB" : string.Empty;
+
+        // How much of the meter is filled = share of the drive that's still FREE (0..1).
+        public double StorageUsedFraction =>
+            StorageStatus is { TotalGigabytes: > 0 } s ? Math.Clamp(s.FreeGigabytes / s.TotalGigabytes, 0.0, 1.0) : 0.0;
+
+        public string StorageNoteText
+        {
+            get
+            {
+                if (StorageStatus is not { } s) return string.Empty;
+                if (s.IsLow) return "Low disk space - free some up before pulling another build";
+                return GradientPosition(s.FreeGigabytes) > 0.0 ? "Getting low - keep an eye on it" : "Plenty of room for a full build";
+            }
+        }
+
+        // Storage colour gradient: green while space is comfortable, sliding smoothly through
+        // yellow/orange to red as free space drops toward LowSpaceThresholdBytes (60GB) - drives the
+        // status bar's meter fill and dot, so the space situation reads at a glance well before it
+        // becomes a hard warning. Mid lightness so it reads on both the light and dark themes.
         private static readonly double ComfortableFreeGb =
             DiskSpaceService.ComfortableSpaceThresholdBytes / 1024.0 / 1024.0 / 1024.0;
         private static readonly double CriticalFreeGb =
             DiskSpaceService.LowSpaceThresholdBytes / 1024.0 / 1024.0 / 1024.0;
 
-        private static readonly Brush NeutralBackgroundBrush = FrozenBrush(0xF0, 0xF0, 0xF0);
-        private static readonly Brush NeutralBorderBrush = FrozenBrush(0xD0, 0xD0, 0xD0);
-        private static readonly Brush NeutralForegroundBrush = FrozenBrush(0x40, 0x40, 0x40);
+        public Brush StorageMeterBrush =>
+            StorageStatus == null ? ThemeService.Brush("Brush.Faint") : GradientBrush(StorageStatus.FreeGigabytes, saturation: 0.62, lightness: 0.45);
 
-        public Brush StorageBackgroundBrush =>
-            StorageStatus == null ? NeutralBackgroundBrush : GradientBrush(StorageStatus.FreeGigabytes, saturation: 0.55, lightness: 0.90);
-
-        public Brush StorageBorderBrush =>
-            StorageStatus == null ? NeutralBorderBrush : GradientBrush(StorageStatus.FreeGigabytes, saturation: 0.55, lightness: 0.72);
-
-        public Brush StorageForegroundBrush =>
-            StorageStatus == null ? NeutralForegroundBrush : GradientBrush(StorageStatus.FreeGigabytes, saturation: 0.70, lightness: 0.28);
+        // Dark mode slider (title bar + Settings > Application). Applies instantly and saves right
+        // away - not on "Save settings" - so the choice is still there after the app is closed.
+        public bool IsDarkMode
+        {
+            get => _appSettings.DarkMode;
+            set
+            {
+                if (_appSettings.DarkMode == value) return;
+                _appSettings.DarkMode = value;
+                ThemeService.Apply(value);
+                try { _settingsService.Save(_appSettings); } catch (Exception) { /* best effort - theme still applied for this session */ }
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(StorageMeterBrush));
+            }
+        }
 
         // 0 = comfortable (>= ComfortableFreeGb, full green) .. 1 = critical (<= CriticalFreeGb, full red).
         private static double GradientPosition(double freeGb)
@@ -257,13 +286,6 @@ namespace CommandCenter.ViewModel
         {
             double hue = 120.0 - 120.0 * GradientPosition(freeGb); // 120 = green, 0 = red
             var brush = new SolidColorBrush(HslToColor(hue, saturation, lightness));
-            brush.Freeze();
-            return brush;
-        }
-
-        private static Brush FrozenBrush(byte r, byte g, byte b)
-        {
-            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
             brush.Freeze();
             return brush;
         }

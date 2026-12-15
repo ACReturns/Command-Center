@@ -68,17 +68,37 @@ namespace CommandCenter.ViewModel
             private set => SetProperty(ref _statusText, value);
         }
 
-        // Short status for the bottom bar (MainWindow.xaml) - empty hides the bar's update section.
+        // Short status for the title bar's update pill (MainWindow.xaml) - empty hides the pill.
         public string BarText
         {
             get => _barText;
             private set
             {
-                if (SetProperty(ref _barText, value)) OnPropertyChanged(nameof(HasBarText));
+                if (SetProperty(ref _barText, value))
+                {
+                    OnPropertyChanged(nameof(HasBarText));
+                    OnPropertyChanged(nameof(BarKind));
+                }
             }
         }
 
         public bool HasBarText => !string.IsNullOrEmpty(_barText);
+
+        // Colours the title bar pill: "Available" (blue, click to install), "Problem" (yellow -
+        // failed / needs sign-in / cancelled), "Busy" (checking/installing) or "Ok" (green dot).
+        public string BarKind
+        {
+            get
+            {
+                var t = _barText ?? string.Empty;
+                if (t.StartsWith("Update available", StringComparison.OrdinalIgnoreCase)) return "Available";
+                if (t.Contains("fail", StringComparison.OrdinalIgnoreCase) || t.Contains("sign in", StringComparison.OrdinalIgnoreCase) ||
+                    t.Contains("cancel", StringComparison.OrdinalIgnoreCase) || t.Contains("skipped", StringComparison.OrdinalIgnoreCase)) return "Problem";
+                if (t.StartsWith("Checking", StringComparison.OrdinalIgnoreCase) || t.StartsWith("Installing", StringComparison.OrdinalIgnoreCase) ||
+                    t.StartsWith("Waiting", StringComparison.OrdinalIgnoreCase)) return "Busy";
+                return "Ok";
+            }
+        }
 
         // True once Confluence has actually answered as the signed-in user this session (a check
         // got through, or Sign in / the silent SSO refresh landed on the page). Hides the "Sign in
@@ -287,18 +307,19 @@ namespace CommandCenter.ViewModel
                 : string.Empty;
 
             // What's New is shown in the Settings Updates card (populated before this prompt), not here.
-            var answer = MessageBox.Show(Owner(),
+            var answer = ScrollableMessageBox.Show(Owner(),
                 $"A new version of Maple Central is available.\n\n" +
                 $"Current:   {CurrentVersionDisplay}\nNew:          {Describe(result)}\n" +
                 $"Package:   {result.Package.FileName}\n\n" +
                 $"See \"What's New\" under Settings > Updates for what's changed.\n\n" +
                 $"Install now? Maple Central will close and reopen on its own.{devWarning}",
-                "Update Available", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                "Update Available", MessageBoxButton.YesNo, MessageBoxImage.Question,
+                primaryText: "Install now", secondaryText: "Later");
 
             if (answer != MessageBoxResult.Yes)
             {
                 SetStatus($"Update available: {Describe(result)} (not installed - click Check for Updates to install).",
-                    $"Update available: {Describe(result)} (Settings to install)");
+                    $"Update available: {Describe(result)} - click to install");
                 return;
             }
 

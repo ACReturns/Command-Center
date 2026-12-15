@@ -24,7 +24,7 @@ namespace CommandCenter.View
         {
             if (string.IsNullOrWhiteSpace(ServerName))
             {
-                MessageBox.Show(this, "Enter a name for the server.", "Rename Server", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ScrollableMessageBox.Show(this, "Enter a name for the server.", "Rename Server", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 

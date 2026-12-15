@@ -5,7 +5,7 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
-        <Style x:Key="ToolbarButton" TargetType="Button">
+        <Style x:Key="ToolbarButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Padding" Value="10,4"/>
             <Setter Property="Margin" Value="6,0,0,0"/>
             <Setter Property="MinWidth" Value="90"/>
@@ -15,8 +15,9 @@
         <Style x:Key="SignInButton" TargetType="Button" BasedOn="{StaticResource ToolbarButton}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding NeedsSignIn}" Value="True">
-                    <Setter Property="Background" Value="#FFFF8C00"/>
-                    <Setter Property="FontWeight" Value="Bold"/>
+                    <Setter Property="Background" Value="{DynamicResource Brush.Accent}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.OnAccent}"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -25,35 +26,35 @@
              GridLinesVisibility, which is a 1-device-pixel Pen that can thin out to nothing when the
              grid is rendered at a smaller scale) -->
         <Style x:Key="RowDivider" TargetType="DataGridRow">
-            <Setter Property="BorderBrush" Value="#FFC9C9C9"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}"/>
             <Setter Property="BorderThickness" Value="0,0,0,1"/>
         </Style>
 
         <Style x:Key="SummaryBanner" TargetType="Border">
-            <Setter Property="Padding" Value="10,6"/>
-            <Setter Property="CornerRadius" Value="4"/>
-            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding SummaryState}" Value="None">
                     <Setter Property="Visibility" Value="Collapsed"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding SummaryState}" Value="Pass">
-                    <Setter Property="Background" Value="#FFDFF3E3"/>
-                    <Setter Property="TextElement.Foreground" Value="#FF1E7B34"/>
+                    <Setter Property="Background" Value="{DynamicResource Brush.SuccessBg}"/>
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource Brush.Success}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding SummaryState}" Value="Fail">
-                    <Setter Property="Background" Value="#FFFDE2E2"/>
-                    <Setter Property="TextElement.Foreground" Value="#FFB3261E"/>
+                    <Setter Property="Background" Value="{DynamicResource Brush.DangerBg}"/>
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource Brush.Danger}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding SummaryState}" Value="Cancelled">
-                    <Setter Property="Background" Value="#FFFFF1D6"/>
-                    <Setter Property="TextElement.Foreground" Value="#FF8A5A00"/>
+                    <Setter Property="Background" Value="{DynamicResource Brush.WarnBg}"/>
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource Brush.Warning}"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="12">
+    <Grid Margin="20,16,20,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="2*" MinHeight="140"/>
@@ -64,15 +65,15 @@
         <!-- Header -->
         <DockPanel Grid.Row="0" Margin="0,0,0,8">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <CheckBox Content="Newest release on top" IsChecked="{Binding NewestFirst, Mode=TwoWay}"
+                <CheckBox Content="Newest on top" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding NewestFirst, Mode=TwoWay}"
                           VerticalAlignment="Center" Margin="0,0,10,0"/>
                 <Button Content="Sign in to Google" Command="{Binding SignInCommand}" Style="{StaticResource SignInButton}"/>
                 <Button Content="Refresh Sheet" Command="{Binding RefreshSheetCommand}" Style="{StaticResource ToolbarButton}"/>
-                <Button Content="Open Checksums Folder" Command="{Binding OpenChecksumsFolderCommand}" Style="{StaticResource ToolbarButton}"/>
+                <Button Content="Checksums Folder" Command="{Binding OpenChecksumsFolderCommand}" Style="{StaticResource ToolbarButton}"/>
             </StackPanel>
             <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="Maintenance Version Verification" FontSize="16" FontWeight="Bold"/>
-                <TextBlock Text="{Binding SheetStatusText}" Opacity="0.75" TextWrapping="Wrap"/>
+                <TextBlock Text="Maintenance Verification" Style="{StaticResource HeadingText}"/>
+                <TextBlock Text="{Binding SheetStatusText}" Style="{StaticResource MutedText}" Margin="0,2,0,0"/>
             </StackPanel>
         </DockPanel>
 
@@ -96,23 +97,37 @@
                 <GroupStyle>
                     <GroupStyle.HeaderTemplate>
                         <DataTemplate>
-                            <Border Background="#FF3D85C6" Padding="6,3">
-                                <TextBlock Text="{Binding Name}" Foreground="White" FontWeight="Bold"/>
+                            <Border Background="{DynamicResource Brush.Raised}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1" Padding="10,5">
+                                <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Brush.AccentText}" FontWeight="Bold" FontFamily="{StaticResource Font.Mono}"/>
                             </Border>
                         </DataTemplate>
                     </GroupStyle.HeaderTemplate>
                 </GroupStyle>
             </DataGrid.GroupStyle>
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Release Version" Binding="{Binding Version}" Width="Auto" MinWidth="110"/>
-                <DataGridTextColumn Header="Internal Upload Tag" Binding="{Binding Tag}" Width="*"/>
+                <DataGridTextColumn Header="Release version" Binding="{Binding Version}" Width="Auto" MinWidth="110">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="FontFamily" Value="{StaticResource Font.Mono}"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Internal upload tag" Binding="{Binding Tag}" Width="*">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="FontFamily" Value="{StaticResource Font.Mono}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Muted}"/>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn Header="Checksum (.md5)" Binding="{Binding ChecksumStatus}" Width="Auto" MinWidth="170"/>
-                <DataGridTextColumn Header="Installed On" Binding="{Binding InstalledOn}" Width="Auto" MinWidth="110"/>
+                <DataGridTextColumn Header="Installed on" Binding="{Binding InstalledOn}" Width="Auto" MinWidth="110"/>
             </DataGrid.Columns>
         </DataGrid>
 
         <!-- Verify panel -->
-        <Border Grid.Row="2" BorderBrush="#33000000" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,8">
+        <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,12">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -125,35 +140,34 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <TextBlock Grid.Row="0" Grid.Column="0" Text="Live build folder:" VerticalAlignment="Top" Margin="0,4,10,0"/>
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Live build folder" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Top" Margin="0,7,12,0"/>
                 <StackPanel Grid.Row="0" Grid.Column="1">
                     <DockPanel LastChildFill="True" MaxWidth="640" HorizontalAlignment="Left">
-                        <Button DockPanel.Dock="Right" Content="Browse..." Command="{Binding BrowseLiveBuildCommand}"
-                                Padding="12,2" Margin="6,0,0,0" MinWidth="80"/>
-                        <TextBox Text="{Binding LiveBuildPathDisplay, Mode=OneWay}" IsReadOnly="True"
-                                 MinWidth="320" VerticalContentAlignment="Center" Padding="4,2"
+                        <Button DockPanel.Dock="Right" Content="Browse..." Command="{Binding BrowseLiveBuildCommand}" Margin="8,0,0,0"/>
+                        <TextBox Text="{Binding LiveBuildPathDisplay, Mode=OneWay}" IsReadOnly="True" Style="{StaticResource PathTextBox}"
+                                 MinWidth="320"
                                  ToolTip="{Binding LiveBuildPathDisplay, Mode=OneWay}"/>
                     </DockPanel>
-                    <TextBlock Text="{Binding LiveBuildInfo}" Margin="0,3,0,0" Opacity="0.7" FontSize="11"/>
+                    <TextBlock Text="{Binding LiveBuildInfo}" Margin="0,4,0,0" Style="{StaticResource MutedText}"/>
                 </StackPanel>
 
-                <TextBlock Grid.Row="1" Grid.Column="0" Text="Checksum:" VerticalAlignment="Center" Margin="0,6,10,0"/>
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Checksum" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center" Margin="0,10,12,0"/>
                 <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SelectedRowDisplay}" VerticalAlignment="Center"
-                           Margin="0,6,0,0" FontFamily="Consolas" TextTrimming="CharacterEllipsis"/>
+                           Margin="0,10,0,0" Style="{StaticResource MonoText}" TextTrimming="CharacterEllipsis"/>
 
-                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
-                    <Button Content="{Binding DownloadButtonText}" Command="{Binding DownloadChecksumCommand}" Padding="12,4" MinWidth="130"/>
-                    <Button Content="Run Verification" Command="{Binding VerifyCommand}" Padding="12,4" Margin="6,0,0,0" MinWidth="130" FontWeight="SemiBold"/>
-                    <Button Content="Cancel" Command="{Binding CancelCommand}" Padding="12,4" Margin="6,0,0,0" MinWidth="80"/>
+                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,12,0,0">
+                    <Button Content="{Binding DownloadButtonText}" Command="{Binding DownloadChecksumCommand}" MinWidth="130"/>
+                    <Button Content="Run Verification" Command="{Binding VerifyCommand}" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" MinWidth="140"/>
+                    <Button Content="Cancel" Command="{Binding CancelCommand}" Style="{StaticResource GhostButton}" Margin="8,0,0,0"/>
                 </StackPanel>
 
                 <DockPanel Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,8,0,0">
-                    <ProgressBar DockPanel.Dock="Left" Width="220" Height="14"
+                    <ProgressBar DockPanel.Dock="Left" Width="220"
                                  Value="{Binding ProgressPercent, Mode=OneWay}"
                                  IsIndeterminate="{Binding IsProgressIndeterminate}"
                                  Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"
                                  Margin="0,0,10,0"/>
-                    <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Style="{StaticResource MutedText}"/>
                 </DockPanel>
             </Grid>
         </Border>
@@ -180,31 +194,57 @@
                             <Style TargetType="DataGridRow" BasedOn="{StaticResource RowDivider}">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Outcome}" Value="Mismatch">
-                                        <Setter Property="Background" Value="#FFFDE2E2"/>
+                                        <Setter Property="Background" Value="{DynamicResource Brush.DangerBg}"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Outcome}" Value="Missing">
-                                        <Setter Property="Background" Value="#FFFFF1D6"/>
+                                        <Setter Property="Background" Value="{DynamicResource Brush.WarnBg}"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Outcome}" Value="Error">
-                                        <Setter Property="Background" Value="#FFEDE4F7"/>
+                                        <Setter Property="Background" Value="{DynamicResource Brush.InfoBg}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </DataGrid.RowStyle>
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Result" Binding="{Binding Outcome}" Width="Auto" MinWidth="80"/>
-                            <DataGridTextColumn Header="File" Binding="{Binding RelativePath}" Width="*"/>
+                            <DataGridTextColumn Header="Result" Binding="{Binding Outcome}" Width="Auto" MinWidth="90">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="FontFamily" Value="{StaticResource Font.Mono}"/>
+                                        <Setter Property="FontWeight" Value="Bold"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Success}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Outcome}" Value="Mismatch">
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Outcome}" Value="Missing">
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Warning}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Outcome}" Value="Error">
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.AccentText}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="File" Binding="{Binding RelativePath}" Width="*">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="FontFamily" Value="{StaticResource Font.Mono}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Path}"/>
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
                             <DataGridTextColumn Header="Expected MD5" Binding="{Binding ExpectedHash}" Width="Auto">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
-                                        <Setter Property="FontFamily" Value="Consolas"/>
+                                        <Setter Property="FontFamily" Value="{StaticResource Font.Mono}"/>
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
                             <DataGridTextColumn Header="Note" Binding="{Binding Note}" Width="Auto" MinWidth="160">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
-                                        <Setter Property="FontFamily" Value="Consolas"/>
+                                        <Setter Property="FontFamily" Value="{StaticResource Font.Mono}"/>
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
@@ -214,9 +254,9 @@
 
                 <TabItem Header="{Binding ExtrasHeader}">
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Margin="4,4,4,6" Opacity="0.75" TextWrapping="Wrap"
+                        <TextBlock DockPanel.Dock="Top" Margin="4,8,4,8" Style="{StaticResource MutedText}"
                                    Text="Files in the build folder that the .md5 doesn't list. Informational only - these never fail a verification."/>
-                        <ListBox ItemsSource="{Binding Extras}" FontFamily="Consolas"
+                        <ListBox ItemsSource="{Binding Extras}" FontFamily="{StaticResource Font.Mono}" Foreground="{DynamicResource Brush.Path}"
                                  VirtualizingPanel.IsVirtualizing="True"/>
                     </DockPanel>
                 </TabItem>
@@ -224,7 +264,8 @@
                 <TabItem Header="Raw Log">
                     <TextBox Text="{Binding LogText, Mode=OneWay}"
                              IsReadOnly="True"
-                             FontFamily="Consolas"
+                             Style="{StaticResource MonoTextBox}"
+                             VerticalContentAlignment="Top"
                              TextWrapping="NoWrap"
                              VerticalScrollBarVisibility="Auto"
                              HorizontalScrollBarVisibility="Auto"

@@ -3,7 +3,8 @@ using System.IO;
 namespace CommandCenter.Services
 {
     // Free space on the drive a build/patch was just extracted to, at the moment it was checked.
-    public record DiskSpaceStatus(string DriveLabel, double FreeGigabytes, bool IsLow);
+    // TotalGigabytes feeds the status bar's fill meter (free / total).
+    public record DiskSpaceStatus(string DriveLabel, double FreeGigabytes, bool IsLow, double TotalGigabytes = 0);
 
     // Backs the storage tracker at the bottom of the window: checked once at startup (so there's
     // a number to show right away) and again every time a build/patch finishes extracting.
@@ -52,7 +53,8 @@ namespace CommandCenter.Services
 
                 double freeGb = drive.AvailableFreeSpace / 1024.0 / 1024.0 / 1024.0;
                 bool isLow = drive.AvailableFreeSpace < LowSpaceThresholdBytes;
-                return new DiskSpaceStatus(drive.Name, freeGb, isLow);
+                double totalGb = drive.TotalSize / 1024.0 / 1024.0 / 1024.0;
+                return new DiskSpaceStatus(drive.Name, freeGb, isLow, totalGb);
             }
             catch
             {

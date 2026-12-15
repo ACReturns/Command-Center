@@ -623,10 +623,11 @@ namespace CommandCenter.ViewModel
             if (!string.IsNullOrWhiteSpace(build.Version) &&
                 ChecksumSheetParser.NormalizeVersion(build.Version) != ChecksumSheetParser.NormalizeVersion(row.Version))
             {
-                var answer = MessageBox.Show(
+                var answer = ScrollableMessageBox.Show(
                     $"\"{build.Title}\" looks like {build.Version}, " +
                     $"but the selected checksum is for {row.Version}.\n\nVerify anyway?",
-                    "Version mismatch", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+                    "Version mismatch", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No,
+                    primaryText: "Verify anyway", secondaryText: "Cancel");
                 if (answer != MessageBoxResult.Yes) return;
             }
 
@@ -883,7 +884,7 @@ namespace CommandCenter.ViewModel
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Maintenance Verification", MessageBoxButton.OK, MessageBoxImage.Error);
+                ScrollableMessageBox.Show(ex.Message, "Maintenance Verification", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

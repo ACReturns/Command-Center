@@ -1,0 +1,94 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Dark theme (Option C console look). Every key here exists in both Colors.Light.xaml and Colors.Dark.xaml with the same name;
+         ThemeService swaps one file for the other at runtime, so anything bound with
+         {DynamicResource Brush.X} repaints instantly when the Dark mode slider flips.
+         Rule of the palette: Path = file/folder paths only, Accent = act/selected,
+         Success/Warning/Danger = status only. -->
+    <Color x:Key="Color.Window">#0B0F14</Color>
+    <Color x:Key="Color.Surface">#11161D</Color>
+    <Color x:Key="Color.Card">#151B23</Color>
+    <Color x:Key="Color.Raised">#1C2330</Color>
+    <Color x:Key="Color.Inset">#0D1117</Color>
+    <Color x:Key="Color.Line">#26303B</Color>
+    <Color x:Key="Color.Line2">#363F4A</Color>
+    <Color x:Key="Color.ButtonBg">#21262D</Color>
+    <Color x:Key="Color.ButtonHover">#2A313A</Color>
+    <Color x:Key="Color.Text">#E6EDF3</Color>
+    <Color x:Key="Color.Muted">#9AA7B4</Color>
+    <Color x:Key="Color.Faint">#8B98A5</Color>
+    <Color x:Key="Color.Accent">#2F81F7</Color>
+    <Color x:Key="Color.AccentHover">#4493F8</Color>
+    <Color x:Key="Color.AccentText">#58A6FF</Color>
+    <Color x:Key="Color.AccentSoft">#0F1D2E</Color>
+    <Color x:Key="Color.Path">#FFB454</Color>
+    <Color x:Key="Color.PathDim">#C9A36B</Color>
+    <Color x:Key="Color.Success">#3FB950</Color>
+    <Color x:Key="Color.Warning">#F0B429</Color>
+    <Color x:Key="Color.Danger">#FF6B6B</Color>
+    <Color x:Key="Color.DangerButton">#DA3633</Color>
+    <Color x:Key="Color.DangerButtonHover">#E5534B</Color>
+    <Color x:Key="Color.WarnBg">#2A2111</Color>
+    <Color x:Key="Color.WarnBorder">#5C4718</Color>
+    <Color x:Key="Color.WarnText">#FFD27A</Color>
+    <Color x:Key="Color.DangerBg">#2A1517</Color>
+    <Color x:Key="Color.DangerBorder">#5C2B2E</Color>
+    <Color x:Key="Color.DangerText">#FFA198</Color>
+    <Color x:Key="Color.InfoBg">#0F1D2E</Color>
+    <Color x:Key="Color.InfoBorder">#1F3B5C</Color>
+    <Color x:Key="Color.InfoText">#9ECBFF</Color>
+    <Color x:Key="Color.SuccessBg">#12261A</Color>
+    <Color x:Key="Color.OnAccent">#FFFFFF</Color>
+    <Color x:Key="Color.ScrollThumb">#4A5563</Color>
+    <Color x:Key="Color.Overlay">#33000000</Color>
+
+    <SolidColorBrush x:Key="Brush.Window" Color="#0B0F14"/>
+    <SolidColorBrush x:Key="Brush.Surface" Color="#11161D"/>
+    <SolidColorBrush x:Key="Brush.Card" Color="#151B23"/>
+    <SolidColorBrush x:Key="Brush.Raised" Color="#1C2330"/>
+    <SolidColorBrush x:Key="Brush.Inset" Color="#0D1117"/>
+    <SolidColorBrush x:Key="Brush.Line" Color="#26303B"/>
+    <SolidColorBrush x:Key="Brush.Line2" Color="#363F4A"/>
+    <SolidColorBrush x:Key="Brush.ButtonBg" Color="#21262D"/>
+    <SolidColorBrush x:Key="Brush.ButtonHover" Color="#2A313A"/>
+    <SolidColorBrush x:Key="Brush.Text" Color="#E6EDF3"/>
+    <SolidColorBrush x:Key="Brush.Muted" Color="#9AA7B4"/>
+    <SolidColorBrush x:Key="Brush.Faint" Color="#8B98A5"/>
+    <SolidColorBrush x:Key="Brush.Accent" Color="#2F81F7"/>
+    <SolidColorBrush x:Key="Brush.AccentHover" Color="#4493F8"/>
+    <SolidColorBrush x:Key="Brush.AccentText" Color="#58A6FF"/>
+    <SolidColorBrush x:Key="Brush.AccentSoft" Color="#0F1D2E"/>
+    <SolidColorBrush x:Key="Brush.Path" Color="#FFB454"/>
+    <SolidColorBrush x:Key="Brush.PathDim" Color="#C9A36B"/>
+    <SolidColorBrush x:Key="Brush.Success" Color="#3FB950"/>
+    <SolidColorBrush x:Key="Brush.Warning" Color="#F0B429"/>
+    <SolidColorBrush x:Key="Brush.Danger" Color="#FF6B6B"/>
+    <SolidColorBrush x:Key="Brush.DangerButton" Color="#DA3633"/>
+    <SolidColorBrush x:Key="Brush.DangerButtonHover" Color="#E5534B"/>
+    <SolidColorBrush x:Key="Brush.WarnBg" Color="#2A2111"/>
+    <SolidColorBrush x:Key="Brush.WarnBorder" Color="#5C4718"/>
+    <SolidColorBrush x:Key="Brush.WarnText" Color="#FFD27A"/>
+    <SolidColorBrush x:Key="Brush.DangerBg" Color="#2A1517"/>
+    <SolidColorBrush x:Key="Brush.DangerBorder" Color="#5C2B2E"/>
+    <SolidColorBrush x:Key="Brush.DangerText" Color="#FFA198"/>
+    <SolidColorBrush x:Key="Brush.InfoBg" Color="#0F1D2E"/>
+    <SolidColorBrush x:Key="Brush.InfoBorder" Color="#1F3B5C"/>
+    <SolidColorBrush x:Key="Brush.InfoText" Color="#9ECBFF"/>
+    <SolidColorBrush x:Key="Brush.SuccessBg" Color="#12261A"/>
+    <SolidColorBrush x:Key="Brush.OnAccent" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Brush.ScrollThumb" Color="#4A5563"/>
+    <SolidColorBrush x:Key="Brush.Overlay" Color="#33000000"/>
+
+    <!-- System colour overrides so built-in bits (text selection, disabled text, menus) follow the theme. -->
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#2F81F7"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#0F1D2E"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#E6EDF3"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.WindowBrushKey}" Color="#151B23"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.WindowTextBrushKey}" Color="#E6EDF3"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#21262D"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}" Color="#E6EDF3"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.GrayTextBrushKey}" Color="#8B98A5"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.MenuBrushKey}" Color="#151B23"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.MenuTextBrushKey}" Color="#E6EDF3"/>
+</ResourceDictionary>

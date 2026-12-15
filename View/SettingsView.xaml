@@ -3,15 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             mc:Ignorable="d" d:DesignWidth="740">
+             mc:Ignorable="d" d:DesignWidth="980">
     <UserControl.Resources>
-        <Style x:Key="SectionCard" TargetType="Border">
-            <Setter Property="Background" Value="#FFF3F3F3"/>
-            <Setter Property="BorderBrush" Value="#FFD0D0D0"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="4"/>
-            <Setter Property="Padding" Value="12"/>
-            <Setter Property="Margin" Value="0,0,0,10"/>
+        <Style x:Key="SectionCard" TargetType="Border" BasedOn="{StaticResource Card}">
+            <Setter Property="Margin" Value="0,0,0,12"/>
         </Style>
 
         <!-- One row per tab, shared by the Application Tabs and Build Tabs lists below. -->
@@ -19,7 +14,7 @@
             <!-- Hold the left mouse button on any empty part of a card (or the grip on the left) and
                  drag to reorder it within its own section - see SettingsView.xaml.cs. Clicks on
                  buttons, text boxes, checkboxes and expander headers never start a drag. -->
-            <Border Style="{StaticResource SectionCard}" AllowDrop="True"
+            <Border Style="{StaticResource SectionCard}" AllowDrop="True" Padding="12"
                     PreviewMouseLeftButtonDown="TabCard_PreviewMouseLeftButtonDown"
                     PreviewMouseMove="TabCard_PreviewMouseMove"
                     PreviewMouseLeftButtonUp="TabCard_PreviewMouseLeftButtonUp"
@@ -29,180 +24,166 @@
                 <StackPanel>
                     <!-- Marked-for-deletion: compact row + Restore, editable fields hidden -->
                     <DockPanel Visibility="{Binding IsMarkedForDeletion, Converter={StaticResource BoolToVis}}">
-                        <Button Content="Restore" DockPanel.Dock="Right" Width="80" Padding="4,2" Command="{Binding RestoreCommand}"/>
+                        <Button Content="Restore" DockPanel.Dock="Right" Command="{Binding RestoreCommand}"/>
                         <TextBlock VerticalAlignment="Center">
-                            <Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" Foreground="#FF999999" TextDecorations="Strikethrough"/>
-                            <Run Text=" will be deleted on save" Foreground="#FFB00000"/>
+                            <Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Faint}" TextDecorations="Strikethrough"/>
+                            <Run Text=" will be deleted on save" Foreground="{DynamicResource Brush.Danger}"/>
                         </TextBlock>
                     </DockPanel>
 
                     <!-- Normal editable row -->
                     <StackPanel Visibility="{Binding IsMarkedForDeletion, Converter={StaticResource InverseBoolToVis}}">
-                        <DockPanel Margin="0,0,0,8">
-                            <TextBlock DockPanel.Dock="Left" Text="&#x2630;" FontSize="14" Foreground="#FF999999"
-                                       VerticalAlignment="Center" Margin="0,0,8,0" Cursor="SizeAll"
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Text="&#xE76F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
+                                       Foreground="{DynamicResource Brush.Faint}" VerticalAlignment="Center" Margin="0,0,10,0" Cursor="SizeAll"
                                        ToolTip="Hold and drag to reorder"/>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                <Button Content="Delete" Width="70" Padding="4,2" Background="#FFFDECEA"
+                                <Button Content="Delete" Style="{StaticResource GhostButton}"
                                         Visibility="{Binding IsDeletable, Converter={StaticResource BoolToVis}}"
                                         Command="{Binding DeleteCommand}"
                                         ToolTip="Delete this tab on save. The last remaining build tab can't be deleted."
                                         ToolTipService.ShowOnDisabled="True"/>
                             </StackPanel>
-                            <CheckBox Content="Visible" DockPanel.Dock="Right" Margin="0,0,16,0" VerticalAlignment="Center"
+                            <CheckBox Content="Visible" DockPanel.Dock="Right" Margin="12,0,12,0" VerticalAlignment="Center"
                                       IsChecked="{Binding IsVisible}" IsEnabled="{Binding CanHide}"
                                       Visibility="{Binding ShowVisibilityToggle, Converter={StaticResource BoolToVis}}"
                                       ToolTip="Settings, Build Repo and Launcher can't be hidden - they're essential to using the app."
                                       ToolTipService.ShowOnDisabled="True"/>
-                            <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" FontWeight="SemiBold"/>
                         </DockPanel>
 
-                        <!-- Tab icon: disabled entirely for the 5 permanent tabs, which keep whatever icon
-                             was implemented for them (see DraftTabViewModel.CanCustomizeIcon). Preview
-                             image + label both show the default derived from Kind/Category (e.g. "App
-                             Icon" for a brand-new tab) until a custom one is picked - see
-                             ChooseIconDialog/TabIconCatalog. -->
-                        <DockPanel Margin="0,0,0,10" Visibility="{Binding CanCustomizeIcon, Converter={StaticResource BoolToVis}}">
+                        <!-- Tab icon: disabled entirely for the permanent tabs, which keep whatever icon was
+                             implemented for them (see DraftTabViewModel.CanCustomizeIcon). Preview image +
+                             label both show the default derived from Kind/Category until a custom one is
+                             picked - see ChooseIconDialog/TabIconCatalog. -->
+                        <DockPanel Margin="0,10,0,0" Visibility="{Binding CanCustomizeIcon, Converter={StaticResource BoolToVis}}">
                             <Border DockPanel.Dock="Left" Width="24" Height="24" Margin="0,0,8,0" VerticalAlignment="Center">
                                 <Image Source="{Binding IconPreviewSource}" Width="20" Height="20"/>
                             </Border>
-                            <Button DockPanel.Dock="Left" Content="Change Icon..." Width="100" Padding="4,2" Margin="0,0,6,0"
+                            <Button DockPanel.Dock="Left" Content="Change Icon..." Margin="0,0,6,0"
                                     VerticalAlignment="Center" Command="{Binding ChooseIconCommand}"/>
-                            <Button DockPanel.Dock="Left" Content="Use Default" Width="90" Padding="4,2"
+                            <Button DockPanel.Dock="Left" Content="Use Default" Style="{StaticResource GhostButton}"
                                     VerticalAlignment="Center" Command="{Binding ResetIconCommand}"
                                     Visibility="{Binding IsCustomIcon, Converter={StaticResource BoolToVis}}"/>
-                            <TextBlock Text="{Binding IconPreviewLabel}" VerticalAlignment="Center" Foreground="#FF888888" Margin="8,0,0,0"/>
+                            <TextBlock Text="{Binding IconPreviewLabel}" VerticalAlignment="Center" Style="{StaticResource FaintText}" Margin="8,0,0,0"/>
                         </DockPanel>
 
-                        <StackPanel Visibility="{Binding IsBuildSection, Converter={StaticResource BoolToVis}}">
-                            <DockPanel Margin="0,0,0,6">
-                                <Button Content="Browse..." DockPanel.Dock="Right" Width="90" Command="{Binding BrowseCommand}"/>
-                                <TextBox Text="{Binding BuildPath}" IsReadOnly="True" Margin="0,0,8,0" VerticalContentAlignment="Center"/>
+                        <StackPanel Visibility="{Binding IsBuildSection, Converter={StaticResource BoolToVis}}" Margin="0,12,0,0">
+                            <TextBlock Text="Build folder" Style="{StaticResource FieldLabelText}"/>
+                            <DockPanel Margin="0,0,0,12">
+                                <Button Content="Browse..." DockPanel.Dock="Right" Margin="8,0,0,0" Command="{Binding BrowseCommand}"/>
+                                <TextBox Text="{Binding BuildPath}" IsReadOnly="True" Style="{StaticResource PathTextBox}" ToolTip="{Binding BuildPath}"/>
                             </DockPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                <TextBlock Text="Version Number:" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBox Text="{Binding VersionNumber, UpdateSourceTrigger=PropertyChanged}" Width="160"/>
+                            <TextBlock Text="Version number" Style="{StaticResource FieldLabelText}"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <TextBox Text="{Binding VersionNumber, UpdateSourceTrigger=PropertyChanged}" Width="180" Style="{StaticResource MonoTextBox}"/>
 
                                 <!-- Only shown once this tab has actually been a Pushed to Live source (see
-                                     TabSettings.LastVersionPushedToLive / BuildSectionViewModel.PushToLiveAsync) and
-                                     disappears again the moment a new Version Number is typed above (see
-                                     DraftTabViewModel.VersionNumber's auto-clear) - purely informational, nothing here
-                                     is editable. -->
+                                     TabSettings.LastVersionPushedToLive) and disappears again the moment a new
+                                     Version Number is typed above (see DraftTabViewModel.VersionNumber's
+                                     auto-clear) - purely informational, nothing here is editable. -->
                                 <TextBlock Text="{Binding LastVersionPushedToLiveDisplay}"
                                            Visibility="{Binding HasLastVersionPushedToLive, Converter={StaticResource BoolToVis}}"
-                                           VerticalAlignment="Center" Margin="12,0,0,0" FontStyle="Italic" Foreground="#FF666666"/>
+                                           VerticalAlignment="Center" Margin="12,0,0,0" FontStyle="Italic" Style="{StaticResource MutedText}"/>
                             </StackPanel>
-
 
                             <!-- Available Servers: this tab's own launch dropdown - built-in entries (seeded
                                  from LaunchServerCatalog, connect/disconnect only) and custom ones (added via
-                                 "+ Add Custom Server" below, freely editable/removable) side by side. See
+                                 "Add Custom Server" below, freely editable/removable) side by side. See
                                  DraftServerViewModel/TabServerEntry. Collapsed by default once a tab already
                                  has servers configured (see DraftTabViewModel.IsServersExpanded) - expanding/
                                  collapsing is just view state, not an unsaved change. -->
-                            <Expander IsExpanded="{Binding IsServersExpanded, Mode=TwoWay}" Margin="0,0,0,0">
+                            <Expander IsExpanded="{Binding IsServersExpanded, Mode=TwoWay}">
                                 <Expander.Header>
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Available Servers" FontWeight="SemiBold"/>
-                                        <TextBlock Foreground="#FF888888" Margin="6,0,0,0">
-                                            <Run Text="("/>
+                                        <TextBlock Text="Available servers" FontWeight="SemiBold"/>
+                                        <TextBlock Style="{StaticResource FaintText}" VerticalAlignment="Center" Margin="8,0,0,0">
                                             <Run Text="{Binding Servers.Count, Mode=OneWay}"/>
-                                            <Run Text=")"/>
                                         </TextBlock>
                                     </StackPanel>
                                 </Expander.Header>
 
-                                <StackPanel Margin="0,8,0,0">
-                                    <TextBlock TextWrapping="Wrap" Foreground="#FF666666" FontSize="11" Margin="0,0,0,6">
-                                        <Run Text="Shown here is what this tab's Launch dropdown can offer. Connect/disconnect a built-in server with its checkbox;"/>
+                                <StackPanel Margin="20,8,0,4">
+                                    <TextBlock Style="{StaticResource MutedText}" Margin="0,0,0,8">
+                                        <Run Text="What this tab's Launch dropdown can offer. Connect or disconnect a built-in server with its checkbox;"/>
                                         <Run Text=" add your own below for anything not in the built-in list."/>
                                     </TextBlock>
 
-                                    <ItemsControl ItemsSource="{Binding Servers}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border BorderBrush="#FFE0E0E0" BorderThickness="0,0,0,1" Padding="0,6">
-                                                <Grid>
-                                                    <!-- Marked-for-deletion: compact row + Restore (custom servers only) -->
-                                                    <DockPanel Visibility="{Binding IsMarkedForDeletion, Converter={StaticResource BoolToVis}}">
-                                                        <Button Content="Restore" DockPanel.Dock="Right" Width="70" Padding="4,2" Command="{Binding RestoreCommand}"/>
-                                                        <TextBlock VerticalAlignment="Center">
-                                                            <Run Text="{Binding DisplayName, Mode=OneWay}" FontWeight="SemiBold" Foreground="#FF999999" TextDecorations="Strikethrough"/>
-                                                            <Run Text=" will be removed on save" Foreground="#FFB00000"/>
-                                                        </TextBlock>
-                                                    </DockPanel>
+                                    <Border Style="{StaticResource InsetPanel}">
+                                        <ItemsControl ItemsSource="{Binding Servers}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1" Padding="10,7">
+                                                    <Grid>
+                                                        <!-- Marked-for-deletion: compact row + Restore (custom servers only) -->
+                                                        <DockPanel Visibility="{Binding IsMarkedForDeletion, Converter={StaticResource BoolToVis}}">
+                                                            <Button Content="Restore" DockPanel.Dock="Right" Command="{Binding RestoreCommand}"/>
+                                                            <TextBlock VerticalAlignment="Center">
+                                                                <Run Text="{Binding DisplayName, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Faint}" TextDecorations="Strikethrough"/>
+                                                                <Run Text=" will be removed on save" Foreground="{DynamicResource Brush.Danger}"/>
+                                                            </TextBlock>
+                                                        </DockPanel>
 
-                                                    <!-- Normal row -->
-                                                    <DockPanel Visibility="{Binding IsMarkedForDeletion, Converter={StaticResource InverseBoolToVis}}">
-                                                        <CheckBox DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,3,10,0"
-                                                                  IsChecked="{Binding IsEnabled}"
-                                                                  ToolTip="Connected - included in this tab's Launch dropdown"/>
-                                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top"
-                                                                    Visibility="{Binding IsBuiltIn, Converter={StaticResource InverseBoolToVis}}">
-                                                            <Button Content="Edit" Width="50" Padding="0,2" Margin="0,0,4,0" Command="{Binding EditCommand}"/>
-                                                            <Button Content="Remove" Width="64" Padding="0,2" Background="#FFFDECEA" Command="{Binding DeleteCommand}"/>
-                                                        </StackPanel>
-                                                        <StackPanel>
-                                                            <StackPanel Orientation="Horizontal">
-                                                                <TextBlock Text="{Binding DisplayName, Mode=OneWay}" FontWeight="SemiBold"/>
-                                                                <!-- Run has no Visibility property (it's not a UIElement) - a separate TextBlock is
-                                                                     needed so this tag can be hidden for a custom entry. -->
-                                                                <TextBlock Text=" (Built-in)" Foreground="#FF999999" FontStyle="Italic" Margin="4,0,0,0"
-                                                                           Visibility="{Binding IsBuiltIn, Converter={StaticResource BoolToVis}}"/>
+                                                        <!-- Normal row -->
+                                                        <DockPanel Visibility="{Binding IsMarkedForDeletion, Converter={StaticResource InverseBoolToVis}}">
+                                                            <CheckBox DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,2,10,0"
+                                                                      IsChecked="{Binding IsEnabled}"
+                                                                      ToolTip="Connected - included in this tab's Launch dropdown"/>
+                                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top"
+                                                                        Visibility="{Binding IsBuiltIn, Converter={StaticResource InverseBoolToVis}}">
+                                                                <Button Content="Edit" Style="{StaticResource GhostButton}" Margin="0,0,4,0" Command="{Binding EditCommand}"/>
+                                                                <Button Content="Remove" Style="{StaticResource GhostButton}" Command="{Binding DeleteCommand}"/>
                                                             </StackPanel>
-                                                            <TextBlock Text="{Binding LaunchArgumentPreview, Mode=OneWay}" FontSize="11" Foreground="#FF888888"/>
-                                                        </StackPanel>
-                                                    </DockPanel>
-                                                </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                                                            <TextBlock DockPanel.Dock="Right" Text="Built-in" Style="{StaticResource FaintText}" VerticalAlignment="Top" Margin="8,2,0,0"
+                                                                       Visibility="{Binding IsBuiltIn, Converter={StaticResource BoolToVis}}"/>
+                                                            <StackPanel>
+                                                                <TextBlock Text="{Binding DisplayName, Mode=OneWay}" FontWeight="SemiBold"/>
+                                                                <TextBlock Text="{Binding LaunchArgumentPreview, Mode=OneWay}" Style="{StaticResource MonoText}" FontSize="12"
+                                                                           Foreground="{DynamicResource Brush.Muted}" TextTrimming="CharacterEllipsis"/>
+                                                            </StackPanel>
+                                                        </DockPanel>
+                                                    </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Border>
 
-                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                        <Button Content="+ Add Custom Server" Width="150" Padding="6,4" HorizontalAlignment="Left"
-                                                Command="{Binding AddCustomServerCommand}"/>
+                                    <WrapPanel Margin="0,10,0,0">
+                                        <Button Content="+ Add Custom Server" Margin="0,0,8,6" Command="{Binding AddCustomServerCommand}"/>
                                         <!-- Pulls from LaunchServerCatalog (GMS/CMS/Live) instead of the user having to look
                                              up IPs/ports and retype them one at a time - see DraftTabViewModel.
-                                             ImportBuiltInServersCommand/ImportBuiltInServersDialog. Offered on every tab, not
-                                             just one whose Category matches, since any catalog can be borrowed from. -->
-                                        <Button Content="+ Import Built-In Servers" Width="170" Padding="6,4" HorizontalAlignment="Left" Margin="8,0,0,0"
-                                                Command="{Binding ImportBuiltInServersCommand}"/>
-                                    </StackPanel>
+                                             ImportBuiltInServersCommand/ImportBuiltInServersDialog. -->
+                                        <Button Content="+ Import Built-In Servers" Margin="0,0,8,6" Command="{Binding ImportBuiltInServersCommand}"/>
+                                    </WrapPanel>
                                 </StackPanel>
                             </Expander>
 
                             <!-- Available Executables: every .exe found sitting in this tab's build folder
                                  (see Helpers.ExecutableScanner/DraftTabViewModel.RescanExecutables), checked
-                                 ones feeding this tab's Select Executable dropdown (BuildSectionViewModel.
-                                 ExecutableOptions). Replaces the old fixed MapleStory.exe/MapleStoryA.exe-only
-                                 list - there's no Add/Edit/Remove here since nothing is typed in by hand,
-                                 only discovered, so the checkbox is the only control. Re-scanned every time
-                                 Browse... picks a folder, and again whenever Settings is reopened, so this
-                                 always reflects what's actually on disk right now. -->
-                            <Expander IsExpanded="{Binding IsExecutablesExpanded, Mode=TwoWay}" Margin="0,8,0,0">
+                                 ones feeding this tab's Select Executable dropdown. Re-scanned every time
+                                 Browse... picks a folder, and again whenever Settings is reopened. -->
+                            <Expander IsExpanded="{Binding IsExecutablesExpanded, Mode=TwoWay}" Margin="0,10,0,0">
                                 <Expander.Header>
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Available Executables" FontWeight="SemiBold"/>
-                                        <TextBlock Foreground="#FF888888" Margin="6,0,0,0">
-                                            <Run Text="("/>
+                                        <TextBlock Text="Available executables" FontWeight="SemiBold"/>
+                                        <TextBlock Style="{StaticResource FaintText}" VerticalAlignment="Center" Margin="8,0,0,0">
                                             <Run Text="{Binding Executables.Count, Mode=OneWay}"/>
-                                            <Run Text=")"/>
                                         </TextBlock>
                                     </StackPanel>
                                 </Expander.Header>
 
-                                <StackPanel Margin="0,8,0,0">
-                                    <TextBlock TextWrapping="Wrap" Foreground="#FF666666" FontSize="11" Margin="0,0,0,6"
+                                <StackPanel Margin="20,8,0,4">
+                                    <TextBlock Style="{StaticResource MutedText}" Margin="0,0,0,8"
                                                Visibility="{Binding HasBuildPath, Converter={StaticResource BoolToVis}}">
                                         <Run Text="Every .exe found in this tab's build folder is listed below. Check the ones you want"/>
                                         <Run Text=" to be able to pick from the Select Executable dropdown."/>
                                     </TextBlock>
                                     <TextBlock Text="Select a build folder above to scan it for executables."
-                                               TextWrapping="Wrap" Foreground="#FF999999" FontSize="11" FontStyle="Italic" Margin="0,0,0,6"
+                                               Style="{StaticResource MutedText}" FontStyle="Italic" Margin="0,0,0,6"
                                                Visibility="{Binding HasBuildPath, Converter={StaticResource InverseBoolToVis}}"/>
                                     <TextBlock Text="No .exe files were found directly in this folder."
-                                               TextWrapping="Wrap" Foreground="#FF999999" FontSize="11" FontStyle="Italic" Margin="0,0,0,6">
+                                               TextWrapping="Wrap" Foreground="{DynamicResource Brush.Muted}" FontSize="12.5" FontStyle="Italic" Margin="0,0,0,6">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
                                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -222,10 +203,10 @@
                                     <ItemsControl ItemsSource="{Binding Executables}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border BorderBrush="#FFE0E0E0" BorderThickness="0,0,0,1" Padding="0,6">
-                                                    <CheckBox Content="{Binding FileName, Mode=OneWay}"
-                                                              IsChecked="{Binding IsEnabled}"
-                                                              ToolTip="Available in this tab's Select Executable dropdown"/>
+                                                <Border BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1" Padding="0,7">
+                                                    <CheckBox IsChecked="{Binding IsEnabled}" ToolTip="Available in this tab's Select Executable dropdown">
+                                                        <TextBlock Text="{Binding FileName, Mode=OneWay}" Style="{StaticResource MonoText}"/>
+                                                    </CheckBox>
                                                 </Border>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -239,146 +220,176 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <ScrollViewer x:Name="RootScroll" VerticalScrollBarVisibility="Auto" PreviewDragOver="RootScroll_PreviewDragOver">
-        <StackPanel Margin="16">
-            <!-- Application tabs: the ones that live in the main tab strip. Same draft/save
-                 machinery as before (see SettingsViewModel.AppTabs). -->
-            <TextBlock Text="Application Tabs" FontSize="16" FontWeight="Bold" Margin="0,0,0,4"/>
-            <TextBlock TextWrapping="Wrap" Foreground="#FF666666" Margin="0,0,0,12">
-                <Run Text="Drag (&#x2630;) to reorder, rename, or hide the app's tabs below, then click Save Settings."/>
-                <Run Text=" Nothing here takes effect until you save - and switching away from this tab with unsaved changes will ask first."/>
-            </TextBlock>
-
-            <ItemsControl x:Name="AppTabsList" ItemsSource="{Binding AppTabs}" ItemTemplate="{StaticResource TabRowTemplate}"/>
-
-            <!-- Build tabs: GMS/CMS/Live and anything from "+ Add Build Tab". These never show in
-                 the main tab strip (see MainViewModel.IsInTabStrip) - they're picked from the
-                 Launcher and Build Repo dropdowns instead, so there's no Visible checkbox here.
-                 Every one can be deleted except the last one left (see
-                 DraftTabViewModel.IsDeletable/IsLastBuildTab). -->
-            <TextBlock Text="Build Tabs" FontSize="16" FontWeight="Bold" Margin="0,12,0,4"/>
-            <TextBlock TextWrapping="Wrap" Foreground="#FF666666" Margin="0,0,0,12">
-                <Run Text="Build tabs are picked from the Launcher and Build Repo dropdowns rather than the tab strip."/>
-                <Run Text=" Drag (&#x2630;) to change the dropdown order, rename, delete, or add as many as you need."/>
-            </TextBlock>
-
-            <ItemsControl x:Name="BuildTabsList" ItemsSource="{Binding BuildTabs}" ItemTemplate="{StaticResource TabRowTemplate}"/>
-
-            <!-- One click adds a plain build-section row to the Build Tabs list above with
-                 Title/BuildPath/VersionNumber ready to fill in (see SettingsViewModel.AddTab). -->
-            <Button Content="+ Add Build Tab" Width="140" Padding="8,4" HorizontalAlignment="Left" Margin="0,0,0,12"
-                    Command="{Binding AddTabCommand}"/>
-
-            <!-- App-level (not per-tab) setting - see SettingsViewModel.RunAsAdministrator /
-                 App.xaml.cs's OnStartup override. Only takes effect on the next launch, since the
-                 current process is already running at whatever level it started at. -->
-            <Border Style="{StaticResource SectionCard}">
-                <StackPanel>
-                    <TextBlock Text="Application" FontSize="16" FontWeight="Bold" Margin="0,0,0,4"/>
-                    <CheckBox Content="Run Command Center as Administrator" Margin="0,4,0,4"
-                              IsChecked="{Binding RunAsAdministrator}"/>
-                    <TextBlock TextWrapping="Wrap" Foreground="#FF666666" FontSize="11">
-                        <Run Text="When enabled, the app relaunches itself elevated (you'll see a Windows UAC prompt) the next time it starts."/>
-                        <Run Text=" Takes effect on next launch, not the current session. Remember to click Save Settings below."/>
-                    </TextBlock>
-
-                    <!-- Source sheet for the Maintenance Verification tab (Ver/Tag/Checksum columns) -
-                         see SettingsViewModel.MaintenanceSheetUrl / MaintenanceVerificationViewModel.
-                         SheetUrl, which falls back to MaintenanceDefaults.SheetUrl if this is blank. -->
-                    <TextBlock Text="Maintenance Verification sheet URL" Margin="0,10,0,2"/>
-                    <TextBox Text="{Binding MaintenanceSheetUrl, UpdateSourceTrigger=PropertyChanged}"/>
-
-                    <!-- Root Drive folder for the Build Repo tab (one subfolder per version, each with
-                         a "Build" folder inside) - see SettingsViewModel.BuildRepoFolderUrl. -->
-                    <TextBlock Text="Build Repo Google Drive folder URL" Margin="0,10,0,2"/>
-                    <TextBox Text="{Binding BuildRepoFolderUrl, UpdateSourceTrigger=PropertyChanged}"/>
+    <DockPanel>
+        <!-- Pinned header: the Save button and its "Unsaved changes" marker live here so they're
+             always on screen, however far down the page you've scrolled. Discard throws the drafts
+             away (SettingsViewModel.DiscardCommand). -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Brush.Card}" BorderBrush="{DynamicResource Brush.Line}"
+                BorderThickness="0,0,0,1" Padding="20,10">
+            <DockPanel>
+                <TextBlock Text="Settings" Style="{StaticResource HeadingText}" VerticalAlignment="Center"/>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Margin="0,0,12,0" Style="{StaticResource SuccessText}"/>
+                    <Border Style="{StaticResource WarningCallout}" Padding="10,4" Margin="0,0,10,0" VerticalAlignment="Center"
+                            Visibility="{Binding IsDirty, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" Fill="{DynamicResource Brush.Warning}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="Unsaved changes" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <Button Content="Discard" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Command="{Binding DiscardCommand}"
+                            Visibility="{Binding IsDirty, Converter={StaticResource BoolToVis}}"/>
+                    <Button Content="Save settings" Style="{StaticResource PrimaryButton}" MinWidth="120" Command="{Binding SaveCommand}"/>
                 </StackPanel>
-            </Border>
+            </DockPanel>
+        </Border>
 
-            <!-- Self-update - see UpdateViewModel / AppUpdateService. Acts immediately; nothing here
-                 needs Save Settings. Version stamp comes from the csproj's BuildCode/BuildDate. -->
-            <Border Style="{StaticResource SectionCard}" DataContext="{Binding Updates}">
-                <StackPanel>
-                    <DockPanel Margin="0,0,0,4">
-                        <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#FF888888" FontSize="11"
-                                   Text="{Binding LastCheckedDisplay}"/>
-                        <TextBlock Text="Updates" FontSize="16" FontWeight="Bold"/>
+        <ScrollViewer x:Name="RootScroll" VerticalScrollBarVisibility="Auto" PreviewDragOver="RootScroll_PreviewDragOver">
+            <Grid Margin="20,16,20,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="360"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- ===== Left: tabs ===== -->
+                <StackPanel Grid.Column="0">
+                    <!-- Application tabs: the ones that live in the main tab strip. Same draft/save
+                         machinery as before (see SettingsViewModel.AppTabs). -->
+                    <TextBlock Text="Application tabs" Style="{StaticResource SectionTitleText}" Margin="0,0,0,4"/>
+                    <TextBlock Style="{StaticResource MutedText}" Margin="0,0,0,12">
+                        <Run Text="Drag to reorder, rename, or hide the app's tabs, then click Save settings."/>
+                        <Run Text=" Switching away from this tab with unsaved changes will ask first."/>
+                    </TextBlock>
+
+                    <ItemsControl x:Name="AppTabsList" ItemsSource="{Binding AppTabs}" ItemTemplate="{StaticResource TabRowTemplate}"/>
+
+                    <!-- Build tabs: GMS/CMS/Live and anything from "+ Add Build Tab". These never show in
+                         the main tab strip (see MainViewModel.IsInTabStrip) - they're picked from the
+                         Launcher and Build Repo dropdowns instead, so there's no Visible checkbox here.
+                         Every one can be deleted except the last one left. -->
+                    <DockPanel Margin="0,12,0,4">
+                        <Button DockPanel.Dock="Right" Content="+ Add Build Tab" Command="{Binding AddTabCommand}"/>
+                        <TextBlock Text="Build tabs" Style="{StaticResource SectionTitleText}" VerticalAlignment="Center"/>
                     </DockPanel>
-                    <TextBlock Margin="0,2,0,8">
-                        <Run Text="Version:"/>
-                        <Run Text="{Binding CurrentVersionDisplay, Mode=OneWay}" FontWeight="Bold" Foreground="#FFCC6F00"/>
-                    </TextBlock>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                        <Button Content="Check for Updates" Width="140" Padding="8,4" Margin="0,0,8,0"
-                                Command="{Binding CheckForUpdatesCommand}"/>
-                        <Button Content="Sign in to Confluence" Width="150" Padding="8,4" Margin="0,0,8,0"
-                                Command="{Binding SignInCommand}"
-                                Visibility="{Binding IsSignedIn, Converter={StaticResource InverseBoolToVis}}"
-                                ToolTip="Opens the Nexon SSO sign-in. Only needed once - the sign-in is remembered."/>
-                        <Button Content="Forget Sign-in" Width="110" Padding="8,4" Margin="0,0,8,0"
-                                Command="{Binding ForgetSignInCommand}"
-                                ToolTip="Removes the saved Confluence/SSO sign-in from this PC."/>
-                        <Button Content="Cancel" Width="70" Padding="8,4" Command="{Binding CancelCommand}"
-                                Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
-                    </StackPanel>
-                    <ProgressBar Height="6" Margin="0,0,0,6" Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}"
-                                 Visibility="{Binding HasProgress, Converter={StaticResource BoolToVis}}"/>
-                    <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Foreground="#FF444444" Margin="0,0,0,6"/>
-                    <CheckBox Content="Check for updates when Maple Central starts" IsChecked="{Binding CheckOnStartup}"/>
-                    <TextBlock TextWrapping="Wrap" Foreground="#FF666666" FontSize="11" Margin="0,4,0,0">
-                        <Run Text="Updates come from the newest .7z on the Maple Central Confluence page (QA space). If it's newer than this build,"/>
-                        <Run Text=" you'll be asked before anything is installed; Maple Central then closes, updates, and reopens itself."/>
-                        <Run Text=" Your Confluence sign-in is saved on this PC (encrypted to your Windows account), so checks log in automatically."/>
+                    <TextBlock Style="{StaticResource MutedText}" Margin="0,0,0,12">
+                        <Run Text="Build tabs are picked from the Launcher and Build Repo dropdowns rather than the tab strip."/>
+                        <Run Text=" Drag to change the dropdown order, rename, delete, or add as many as you need."/>
                     </TextBlock>
 
-                    <!-- What's New: Added/Updates for the latest published build, from the Confluence page's
-                         "Build Release / Version Updates" section. Filled on every successful check; hidden
-                         when the page has none (or only N/A). See UpdateViewModel.ShowWhatsNew. -->
-                    <Border Margin="0,10,0,0" Padding="10,8" CornerRadius="4" BorderThickness="1"
-                            BorderBrush="#FFE0C9A6" Background="#FFFFF8EE"
-                            Visibility="{Binding HasWhatsNew, Converter={StaticResource BoolToVis}}">
+                    <ItemsControl x:Name="BuildTabsList" ItemsSource="{Binding BuildTabs}" ItemTemplate="{StaticResource TabRowTemplate}"/>
+                </StackPanel>
+
+                <!-- ===== Right: application + updates ===== -->
+                <StackPanel Grid.Column="2">
+                    <!-- App-level (not per-tab) settings. Dark mode acts immediately and saves on its own
+                         (MainViewModel.IsDarkMode); everything else here waits for Save settings. -->
+                    <Border Style="{StaticResource SectionCard}">
                         <StackPanel>
-                            <TextBlock Text="{Binding WhatsNewTitle}" FontWeight="Bold" FontSize="13"
-                                       Foreground="#FFCC6F00" Margin="0,0,0,6"/>
+                            <TextBlock Text="Application" Style="{StaticResource SectionTitleText}" Margin="0,0,0,12"/>
 
-                            <StackPanel Visibility="{Binding HasWhatsNewAdded, Converter={StaticResource BoolToVis}}" Margin="0,0,0,6">
-                                <TextBlock Text="Added" FontWeight="SemiBold" Margin="0,0,0,2"/>
-                                <ItemsControl ItemsSource="{Binding WhatsNewAdded}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <DockPanel Margin="8,1,0,1">
-                                                <TextBlock DockPanel.Dock="Left" Text="•" Margin="0,0,6,0" Foreground="#FF444444"/>
-                                                <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#FF444444"/>
-                                            </DockPanel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
+                            <DockPanel Margin="0,0,0,12">
+                                <TextBlock DockPanel.Dock="Right" Text="Saved automatically" Style="{StaticResource FaintText}" VerticalAlignment="Center"/>
+                                <CheckBox Style="{StaticResource ToggleSwitch}" Content="Dark mode"
+                                          IsChecked="{Binding DataContext.IsDarkMode, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                            </DockPanel>
 
-                            <StackPanel Visibility="{Binding HasWhatsNewUpdates, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="Updates" FontWeight="SemiBold" Margin="0,0,0,2"/>
-                                <ItemsControl ItemsSource="{Binding WhatsNewUpdates}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <DockPanel Margin="8,1,0,1">
-                                                <TextBlock DockPanel.Dock="Left" Text="•" Margin="0,0,6,0" Foreground="#FF444444"/>
-                                                <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#FF444444"/>
-                                            </DockPanel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                            <CheckBox Content="Run Command Center as Administrator" IsChecked="{Binding RunAsAdministrator}"/>
+                            <TextBlock Style="{StaticResource MutedText}" Margin="24,4,0,0">
+                                <Run Text="Relaunches elevated (you'll see a Windows UAC prompt) the next time it starts."/>
+                                <Run Text=" Takes effect on next launch, after Save settings."/>
+                            </TextBlock>
+
+                            <!-- Source sheet for the Maintenance Verification tab (Ver/Tag/Checksum columns) -
+                                 see SettingsViewModel.MaintenanceSheetUrl, which falls back to
+                                 MaintenanceDefaults.SheetUrl if this is blank. -->
+                            <TextBlock Text="Maintenance Verification sheet URL" Style="{StaticResource FieldLabelText}" Margin="0,14,0,6"/>
+                            <TextBox Text="{Binding MaintenanceSheetUrl, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource MonoTextBox}"/>
+
+                            <!-- Root Drive folder for the Build Repo tab - see SettingsViewModel.BuildRepoFolderUrl. -->
+                            <TextBlock Text="Build Repo Google Drive folder URL" Style="{StaticResource FieldLabelText}" Margin="0,12,0,6"/>
+                            <TextBox Text="{Binding BuildRepoFolderUrl, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource MonoTextBox}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Self-update - see UpdateViewModel / AppUpdateService. Acts immediately; nothing here
+                         needs Save settings. Version stamp comes from the csproj's BuildCode/BuildDate. -->
+                    <Border Style="{StaticResource SectionCard}" DataContext="{Binding Updates}">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,10">
+                                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource FaintText}"
+                                           Text="{Binding LastCheckedDisplay}"/>
+                                <TextBlock Text="Updates" Style="{StaticResource SectionTitleText}"/>
+                            </DockPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <TextBlock Text="Version" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <Border Style="{StaticResource Chip}">
+                                    <TextBlock Text="{Binding CurrentVersionDisplay, Mode=OneWay}" Style="{StaticResource MonoText}" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Brush.Path}"/>
+                                </Border>
                             </StackPanel>
+                            <WrapPanel Margin="0,0,0,6">
+                                <Button Content="Check for Updates" Margin="0,0,8,6" Command="{Binding CheckForUpdatesCommand}"/>
+                                <Button Content="Sign in to Confluence" Margin="0,0,8,6"
+                                        Command="{Binding SignInCommand}"
+                                        Visibility="{Binding IsSignedIn, Converter={StaticResource InverseBoolToVis}}"
+                                        ToolTip="Opens the Nexon SSO sign-in. Only needed once - the sign-in is remembered."/>
+                                <Button Content="Forget Sign-in" Style="{StaticResource GhostButton}" Margin="0,0,8,6"
+                                        Command="{Binding ForgetSignInCommand}"
+                                        ToolTip="Removes the saved Confluence/SSO sign-in from this PC."/>
+                                <Button Content="Cancel" Margin="0,0,8,6" Command="{Binding CancelCommand}"
+                                        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
+                            </WrapPanel>
+                            <ProgressBar Margin="0,0,0,8" Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}"
+                                         Visibility="{Binding HasProgress, Converter={StaticResource BoolToVis}}"/>
+                            <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                            <CheckBox Content="Check for updates when Maple Central starts" IsChecked="{Binding CheckOnStartup}"/>
+                            <TextBlock Style="{StaticResource MutedText}" Margin="24,4,0,0">
+                                <Run Text="Updates come from the newest .7z on the Maple Central Confluence page (QA space). If it's newer than this build,"/>
+                                <Run Text=" you'll be asked before anything is installed; Maple Central then closes, updates, and reopens itself."/>
+                                <Run Text=" Your Confluence sign-in is saved on this PC (encrypted to your Windows account)."/>
+                            </TextBlock>
+
+                            <!-- What's New: Added/Updates for the latest published build, from the Confluence
+                                 page's "Build Release / Version Updates" section. Hidden when there's none. -->
+                            <Border Style="{StaticResource InsetPanel}" Margin="0,12,0,0" Padding="12,10"
+                                    Visibility="{Binding HasWhatsNew, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding WhatsNewTitle}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+
+                                    <StackPanel Visibility="{Binding HasWhatsNewAdded, Converter={StaticResource BoolToVis}}" Margin="0,0,0,6">
+                                        <ItemsControl ItemsSource="{Binding WhatsNewAdded}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <DockPanel Margin="0,1">
+                                                        <TextBlock DockPanel.Dock="Left" Text="ADD" Style="{StaticResource MonoText}" FontSize="11" FontWeight="Bold"
+                                                                   Foreground="{DynamicResource Brush.Success}" Width="34" Margin="0,2,0,0"/>
+                                                        <TextBlock Text="{Binding}" Style="{StaticResource MutedText}"/>
+                                                    </DockPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+
+                                    <StackPanel Visibility="{Binding HasWhatsNewUpdates, Converter={StaticResource BoolToVis}}">
+                                        <ItemsControl ItemsSource="{Binding WhatsNewUpdates}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <DockPanel Margin="0,1">
+                                                        <TextBlock DockPanel.Dock="Left" Text="UPD" Style="{StaticResource MonoText}" FontSize="11" FontWeight="Bold"
+                                                                   Foreground="{DynamicResource Brush.AccentText}" Width="34" Margin="0,2,0,0"/>
+                                                        <TextBlock Text="{Binding}" Style="{StaticResource MutedText}"/>
+                                                    </DockPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Border>
                 </StackPanel>
-            </Border>
-
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                <Button Content="Save Settings" Width="140" Padding="8,4" Command="{Binding SaveCommand}"/>
-                <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="#FF2E7D32"/>
-                <TextBlock Text="Unsaved changes" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="#FFB00000" FontWeight="SemiBold"
-                           Visibility="{Binding IsDirty, Converter={StaticResource BoolToVis}}"/>
-            </StackPanel>
-        </StackPanel>
-    </ScrollViewer>
+            </Grid>
+        </ScrollViewer>
+    </DockPanel>
 </UserControl>

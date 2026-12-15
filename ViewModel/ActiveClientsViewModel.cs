@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Windows;
 using CommandCenter.Model;
+using CommandCenter.View;
 
 namespace CommandCenter.ViewModel
 {
@@ -81,7 +82,7 @@ namespace CommandCenter.ViewModel
                 $"{codeText}\n\n" +
                 $"Likely reason: {DescribeExitCode(client.ExitCode)}";
 
-            MessageBox.Show(Application.Current?.MainWindow, message, "Client Closed Unexpectedly",
+            ScrollableMessageBox.Show(Application.Current?.MainWindow, message, "Client Closed Unexpectedly",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
@@ -143,7 +144,7 @@ namespace CommandCenter.ViewModel
             {
                 if (client.BringToFront() == WindowActivator.Result.NoWindowFound)
                 {
-                    MessageBox.Show(Application.Current?.MainWindow,
+                    ScrollableMessageBox.Show(Application.Current?.MainWindow,
                         $"{client.ExecutableName} (PID {client.Pid}) is running but doesn't have a visible window yet. " +
                         "It may still be loading - try again in a few seconds.",
                         "Bring to Front", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -151,13 +152,13 @@ namespace CommandCenter.ViewModel
             }
             catch (Exception ex)
             {
-                MessageBox.Show(Application.Current?.MainWindow, $"Couldn't bring {client.ExecutableName} to the front: {ex.Message}",
+                ScrollableMessageBox.Show(Application.Current?.MainWindow, $"Couldn't bring {client.ExecutableName} to the front: {ex.Message}",
                     "Bring to Front", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
         // The Close button on each row in ActiveClientsView. Confirms before doing anything
-        // destructive (same MessageBox.Show(YesNo, Warning) pattern ServerStatusViewModel.
+        // destructive (same ScrollableMessageBox.Show(YesNo, Warning) pattern ServerStatusViewModel.
         // DeleteServer and BuildSectionViewModel's own confirmations already use), then hands off
         // to ActiveClientViewModel.Close() - actual removal from Clients happens afterward, off of
         // that client's own Exited event (Client_Exited above), same path a client that quit on its
@@ -169,9 +170,10 @@ namespace CommandCenter.ViewModel
                 return;
             }
 
-            var confirm = MessageBox.Show(Application.Current?.MainWindow,
+            var confirm = ScrollableMessageBox.Show(Application.Current?.MainWindow,
                 $"End this session? This will close {client.ExecutableName} (PID {client.Pid}), launched from \"{client.TabTitle}\" on {client.ServerDisplayName}.",
-                "Close Client", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                "Close Client", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                primaryText: "Close client", secondaryText: "Keep running", destructive: true);
 
             if (confirm != MessageBoxResult.Yes)
             {
@@ -184,7 +186,7 @@ namespace CommandCenter.ViewModel
             }
             catch (Exception ex)
             {
-                MessageBox.Show(Application.Current?.MainWindow, $"Couldn't close {client.ExecutableName} (PID {client.Pid}): {ex.Message}",
+                ScrollableMessageBox.Show(Application.Current?.MainWindow, $"Couldn't close {client.ExecutableName} (PID {client.Pid}): {ex.Message}",
                     "Close Client", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }

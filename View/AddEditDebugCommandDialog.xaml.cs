@@ -25,7 +25,7 @@ namespace CommandCenter.View
         {
             if (string.IsNullOrWhiteSpace(Command))
             {
-                MessageBox.Show(this, "Enter a debug command.", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                ScrollableMessageBox.Show(this, "Enter a debug command.", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 

@@ -9,10 +9,15 @@
          BuildSectionViewModel. Shared by BuildSectionView (its Launch mode) and LauncherView (the
          Launcher tab, for whichever build is picked in its dropdown) so the two never drift apart. -->
     <StackPanel>
-        <TextBlock Foreground="#FFB00000" Margin="0,0,0,8" Visibility="{Binding IsSelectedExecutableMissing, Converter={StaticResource BoolToVis}}">
-            <Run Text="{Binding SelectedExecutable, Mode=OneWay}"/>
-            <Run Text=" was not found in the build folder."/>
-        </TextBlock>
+      <Border Style="{StaticResource Card}">
+       <StackPanel>
+        <TextBlock Text="Launch" Style="{StaticResource SectionTitleText}" Margin="0,0,0,12"/>
+        <Border Style="{StaticResource DangerCallout}" Margin="0,0,0,12" Visibility="{Binding IsSelectedExecutableMissing, Converter={StaticResource BoolToVis}}">
+            <TextBlock TextWrapping="Wrap">
+                <Run Text="{Binding SelectedExecutable, Mode=OneWay}" FontFamily="{StaticResource Font.Mono}"/>
+                <Run Text=" was not found in the build folder."/>
+            </TextBlock>
+        </Border>
 
         <Grid>
             <Grid.ColumnDefinitions>
@@ -22,33 +27,50 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0">
-                <TextBlock Text="Select Executable" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                <TextBlock Text="Executable" Style="{StaticResource FieldLabelText}"/>
                 <ComboBox ItemsSource="{Binding ExecutableOptions}" SelectedItem="{Binding SelectedExecutable}"/>
             </StackPanel>
 
             <StackPanel Grid.Column="2">
-                <TextBlock Text="Select Server" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                <TextBlock Text="Server" Style="{StaticResource FieldLabelText}"/>
                 <ComboBox ItemsSource="{Binding ServerOptions}" DisplayMemberPath="DisplayName" SelectedItem="{Binding SelectedServerOption}"/>
             </StackPanel>
         </Grid>
 
-        <Button Content="Launch Build" Width="160" HorizontalAlignment="Left" Padding="8,4" Margin="0,12,0,0" Command="{Binding LaunchCommand}"/>
+        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+            <Button Command="{Binding LaunchCommand}" Style="{StaticResource PrimaryButton}" Padding="16,6" MinWidth="150">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE768;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontWeight="Normal" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Text="Launch Build" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+            <TextBlock VerticalAlignment="Center" Margin="12,0,0,0" Style="{StaticResource MutedText}" TextWrapping="NoWrap"
+                       Visibility="{Binding DebugCommandListEnabled, Converter={StaticResource BoolToVis}}">
+                <Run Text="Copies"/>
+                <Run Text="cmd_uidebug.txt" FontFamily="{StaticResource Font.Mono}" Foreground="{DynamicResource Brush.Path}"/>
+                <Run Text="into the build folder first"/>
+            </TextBlock>
+        </StackPanel>
 
         <!-- Debug command list: toggling this on shows an Add/Edit/Delete editor for this
              tab's saved cmd_uidebug.txt (see Services/DebugCommandListService). The
              entries themselves are saved under AppData regardless of this checkbox - it
              only controls whether this editor is shown and whether Launch Build copies
              the file into the build folder (see BuildSectionViewModel.Launch). -->
-        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-            <CheckBox Content="Enable Debug Command List" IsChecked="{Binding DebugCommandListEnabled}" VerticalAlignment="Center"/>
+        <Border BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,1,0,0" Margin="0,16,0,0" Padding="0,14,0,0">
+        <WrapPanel>
+            <CheckBox Content="Debug command list" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding DebugCommandListEnabled}" VerticalAlignment="Center" Margin="0,0,28,4"/>
 
             <!-- Existing Equipment Creation: shows the item picker just below (one tab per
                  tab of "MS - Equip Creation v2.1.xlsx"). Only controls whether the picker
                  is visible - see BuildSectionViewModel.ExistingEquipmentCreationEnabled. -->
-            <CheckBox Content="Existing Equipment Creation" IsChecked="{Binding ExistingEquipmentCreationEnabled}"
-                      VerticalAlignment="Center" Margin="24,0,0,0"
+            <CheckBox Content="Existing equipment creation" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ExistingEquipmentCreationEnabled}"
+                      VerticalAlignment="Center" Margin="0,0,0,4"
                       ToolTip="Pick existing items from the equipment sheet to add their create commands to the debug command list."/>
-        </StackPanel>
+        </WrapPanel>
+        </Border>
+       </StackPanel>
+      </Border>
 
         <!-- Existing Equipment Creation picker. Sits ABOVE the debug command editor on
              purpose: ticking an item turns "Enable Debug Command List" on, which reveals
@@ -59,10 +81,11 @@
              SyncEquipmentSelection. Items are grouped under a header only where the sheet
              has a category for them (Armor by class); everything else is a flat list per
              tab. -->
-        <StackPanel Visibility="{Binding ExistingEquipmentCreationEnabled, Converter={StaticResource BoolToVis}}" Margin="0,8,0,0">
-            <TextBlock Text="Existing Equipment Creation" FontWeight="SemiBold" Margin="0,0,0,2"/>
+        <Border Style="{StaticResource Card}" Margin="0,16,0,0" Visibility="{Binding ExistingEquipmentCreationEnabled, Converter={StaticResource BoolToVis}}">
+        <StackPanel>
+            <TextBlock Text="Existing equipment creation" Style="{StaticResource SectionTitleText}" Margin="0,0,0,4"/>
             <TextBlock Text="Tick an item to add its create command to the debug command list (this also turns the list on). Untick to remove it. Equipment is created Legendary with 3 potential lines and 3 bonus potential lines, same as the sheet's default."
-                       Foreground="#FF888888" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                       Style="{StaticResource MutedText}" Margin="0,0,0,10"/>
 
             <TabControl ItemsSource="{Binding EquipmentTabs}">
                 <TabControl.ItemTemplate>
@@ -109,10 +132,10 @@
                                                             <StackPanel>
                                                                 <StackPanel Orientation="Horizontal">
                                                                     <TextBlock Text="{Binding Name}"/>
-                                                                    <TextBlock Text="{Binding Detail, StringFormat=' - {0}'}" Margin="2,0,0,0" Foreground="#FF666666"
+                                                                    <TextBlock Text="{Binding Detail, StringFormat=' - {0}'}" Margin="2,0,0,0" Foreground="{DynamicResource Brush.Muted}"
                                                                                Visibility="{Binding HasDetail, Converter={StaticResource BoolToVis}}"/>
                                                                 </StackPanel>
-                                                                <TextBlock Text="{Binding ItemIdDisplay, StringFormat='Item ID: {0}'}" FontSize="11" Foreground="#FF888888"/>
+                                                                <TextBlock Text="{Binding ItemIdDisplay, StringFormat='Item ID: {0}'}" FontSize="11.5" FontFamily="{StaticResource Font.Mono}" Foreground="{DynamicResource Brush.Faint}"/>
                                                             </StackPanel>
                                                         </CheckBox>
                                                     </DataTemplate>
@@ -128,21 +151,28 @@
                 </TabControl.ContentTemplate>
             </TabControl>
         </StackPanel>
+        </Border>
 
-        <StackPanel Visibility="{Binding DebugCommandListEnabled, Converter={StaticResource BoolToVis}}" Margin="0,8,0,0">
-            <TextBlock Text="Debug Commands" FontWeight="SemiBold" Margin="0,0,0,2"/>
+        <Border Style="{StaticResource Card}" Margin="0,16,0,0" Visibility="{Binding DebugCommandListEnabled, Converter={StaticResource BoolToVis}}">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,4">
+                <Border DockPanel.Dock="Right" Style="{StaticResource Chip}">
+                    <TextBlock Text="{Binding DebugCommands.Count}" Style="{StaticResource MonoText}" FontSize="12" Foreground="{DynamicResource Brush.Muted}"/>
+                </Border>
+                <TextBlock Text="Debug commands" Style="{StaticResource SectionTitleText}"/>
+            </DockPanel>
             <TextBlock Text="Saved here, then copied into the build folder as cmd_uidebug.txt right before Launch Build runs. Drag rows to change the order."
-                       Foreground="#FF888888" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                       Style="{StaticResource MutedText}" Margin="0,0,0,10"/>
 
-            <Border MinHeight="60" MaxHeight="140" Background="White" BorderBrush="#FFB0B0B0" BorderThickness="1">
+            <Border MinHeight="60" MaxHeight="220" Background="{DynamicResource Brush.Inset}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1" CornerRadius="6">
                 <Grid>
                     <TextBlock Text="No debug commands yet. Use Add below."
-                               TextWrapping="Wrap" Foreground="#FF888888" Margin="10" VerticalAlignment="Center"
+                               TextWrapping="Wrap" Foreground="{DynamicResource Brush.Faint}" Margin="10" VerticalAlignment="Center"
                                Visibility="{Binding HasDebugCommands, Converter={StaticResource InverseBoolToVis}}"/>
                     <!-- Drag a row to reorder (same feel as Settings' tab cards and Build Repo's local
                          file list): the dragged row dims and a blue bar on the top/bottom edge of the
                          row under the cursor shows where it'll land. See LaunchPanelView.xaml.cs. -->
-                    <ListBox x:Name="DebugCommandsListBox" ItemsSource="{Binding DebugCommands}" BorderThickness="0" MaxHeight="140"
+                    <ListBox x:Name="DebugCommandsListBox" ItemsSource="{Binding DebugCommands}" BorderThickness="0" MaxHeight="220" Background="Transparent"
                              HorizontalContentAlignment="Stretch" AllowDrop="True"
                              Visibility="{Binding HasDebugCommands, Converter={StaticResource BoolToVis}}"
                              PreviewMouseLeftButtonDown="DebugCommands_PreviewMouseLeftButtonDown"
@@ -155,14 +185,14 @@
                                 <!-- DropTop/DropBottom overlay the row so showing one never shifts the layout. -->
                                 <Grid>
                                     <DockPanel Margin="0,1" Background="Transparent" Cursor="SizeAll">
-                                        <TextBlock DockPanel.Dock="Left" Text="&#xE76F;" FontFamily="Segoe MDL2 Assets" Foreground="#FF999999"
-                                                   VerticalAlignment="Center" Margin="0,0,6,0" ToolTip="Drag to reorder"/>
-                                        <TextBlock Text="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock DockPanel.Dock="Left" Text="&#xE76F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{DynamicResource Brush.Faint}"
+                                                   VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="Drag to reorder"/>
+                                        <TextBlock Text="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Style="{StaticResource MonoText}" FontSize="13"/>
                                     </DockPanel>
                                     <Border x:Name="DropTop" Height="3" VerticalAlignment="Top" Margin="0,-2,0,0"
-                                            Background="#FF1E88E5" IsHitTestVisible="False" Visibility="Collapsed"/>
+                                            Background="{DynamicResource Brush.Accent}" IsHitTestVisible="False" Visibility="Collapsed"/>
                                     <Border x:Name="DropBottom" Height="3" VerticalAlignment="Bottom" Margin="0,0,0,-2"
-                                            Background="#FF1E88E5" IsHitTestVisible="False" Visibility="Collapsed"/>
+                                            Background="{DynamicResource Brush.Accent}" IsHitTestVisible="False" Visibility="Collapsed"/>
                                 </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
@@ -170,19 +200,20 @@
                 </Grid>
             </Border>
 
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                <Button Content="Add..." Width="80" Padding="6,3" Command="{Binding AddDebugCommandCommand}"/>
+            <WrapPanel Margin="0,10,0,0">
+                <Button Content="Add..." Margin="0,0,8,6" Command="{Binding AddDebugCommandCommand}"/>
                 <!-- Carries an existing debug command list (an old cmd_uidebug.txt, or
                      any plain text file with one command per line) straight into this
                      tab's saved list instead of retyping every line via Add. -->
-                <Button Content="Import..." Width="80" Padding="6,3" Margin="8,0,0,0" Command="{Binding ImportDebugCommandsCommand}"/>
-                <Button Content="Edit..." Width="80" Padding="6,3" Margin="8,0,0,0"
+                <Button Content="Import..." Margin="0,0,8,6" Command="{Binding ImportDebugCommandsCommand}"/>
+                <Button Content="Edit..." Margin="0,0,8,6"
                         Command="{Binding EditDebugCommandCommand}"
                         CommandParameter="{Binding SelectedItem, ElementName=DebugCommandsListBox}"/>
-                <Button Content="Delete" Width="80" Padding="6,3" Margin="8,0,0,0"
+                <Button Content="Delete" Style="{StaticResource GhostButton}" Margin="0,0,0,6"
                         Command="{Binding DeleteDebugCommandCommand}"
                         CommandParameter="{Binding SelectedItem, ElementName=DebugCommandsListBox}"/>
-            </StackPanel>
+            </WrapPanel>
         </StackPanel>
+        </Border>
     </StackPanel>
 </UserControl>

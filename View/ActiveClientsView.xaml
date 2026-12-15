@@ -6,7 +6,7 @@
              mc:Ignorable="d" d:DesignWidth="740" d:DesignHeight="560">
     <UserControl.Resources>
         <DataTemplate x:Key="ClientTemplate">
-            <Border Background="#FFF7F7F7" BorderBrush="#FFD0D0D0" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,10">
+            <Border Style="{StaticResource Card}" Margin="0,0,0,10">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -14,26 +14,38 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding TabTitle}" FontWeight="SemiBold" FontSize="14"/>
-                        <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="#FF555555">
-                            <Run Text="Server: "/><Run Text="{Binding ServerDisplayName, Mode=OneWay}"/>
-                        </TextBlock>
-                        <TextBlock FontSize="12" Foreground="#FF555555">
-                            <Run Text="Version: "/><Run Text="{Binding VersionNumber, Mode=OneWay}"/>
-                        </TextBlock>
-                        <TextBlock Margin="0,2,0,0" FontSize="11" Foreground="#FF888888">
-                            <Run Text="{Binding ExecutableName, Mode=OneWay}"/><Run Text=" - PID "/><Run Text="{Binding Pid, Mode=OneWay}"/>
-                        </TextBlock>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding TabTitle}" FontWeight="SemiBold" FontSize="15"/>
+                            <Ellipse Width="8" Height="8" Fill="{DynamicResource Brush.Success}" VerticalAlignment="Center" Margin="10,0,6,0"/>
+                            <TextBlock Text="Running" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <WrapPanel Margin="0,8,0,0">
+                            <Border Style="{StaticResource Chip}" Margin="0,0,6,4">
+                                <TextBlock Style="{StaticResource MonoText}" FontSize="12">
+                                    <Run Text="server " Foreground="{DynamicResource Brush.Muted}"/><Run Text="{Binding ServerDisplayName, Mode=OneWay}"/>
+                                </TextBlock>
+                            </Border>
+                            <Border Style="{StaticResource Chip}" Margin="0,0,6,4">
+                                <TextBlock Style="{StaticResource MonoText}" FontSize="12">
+                                    <Run Text="version " Foreground="{DynamicResource Brush.Muted}"/><Run Text="{Binding VersionNumber, Mode=OneWay}"/>
+                                </TextBlock>
+                            </Border>
+                            <Border Style="{StaticResource Chip}" Margin="0,0,6,4">
+                                <TextBlock Style="{StaticResource MonoText}" FontSize="12" Foreground="{DynamicResource Brush.Muted}">
+                                    <Run Text="{Binding ExecutableName, Mode=OneWay}"/><Run Text=" · pid "/><Run Text="{Binding Pid, Mode=OneWay}" Foreground="{DynamicResource Brush.Text}"/>
+                                </TextBlock>
+                            </Border>
+                        </WrapPanel>
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <!-- Restores/activates the client window and pulls it onto this monitor if it's
                              on another screen or off-screen - see WindowActivator. -->
-                        <Button Content="Bring to Front" Padding="12,5" Margin="0,0,8,0"
+                        <Button Content="Bring to Front" Margin="0,0,8,0"
                                 ToolTip="Show this client's window and move it to this screen if it's on another monitor"
                                 Command="{Binding DataContext.BringToFrontCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding}"/>
-                        <Button Content="Close" Padding="12,5"
+                        <Button Content="Close" Style="{StaticResource GhostButton}"
                                 Command="{Binding DataContext.CloseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding}"/>
                     </StackPanel>
@@ -42,16 +54,18 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid Margin="16">
+    <Grid Margin="20,16,20,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
-            <TextBlock Text="Active Clients" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
-            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Foreground="#FF666666"
-                       Text="{Binding Clients.Count, StringFormat='{}{0} running'}"/>
+            <TextBlock Text="Active Clients" Style="{StaticResource HeadingText}" VerticalAlignment="Center"/>
+            <Border Style="{StaticResource Chip}" Margin="12,0,0,0" VerticalAlignment="Center">
+                <TextBlock Style="{StaticResource MonoText}" FontSize="12" Foreground="{DynamicResource Brush.Success}"
+                           Text="{Binding Clients.Count, StringFormat='{}{0} running'}"/>
+            </Border>
         </StackPanel>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">

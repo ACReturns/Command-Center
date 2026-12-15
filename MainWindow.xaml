@@ -7,28 +7,30 @@
         xmlns:ViewModel="clr-namespace:CommandCenter.ViewModel"
         xmlns:View="clr-namespace:CommandCenter.View"
         mc:Ignorable="d"
-        Title="Maple Central" Height="640" Width="820" MinHeight="500" MinWidth="720"
+        Title="Maple Central" Height="720" Width="1040" MinHeight="540" MinWidth="820"
         Icon="img/AppIcon.ico"
         WindowStyle="None"
-        ResizeMode="CanResize">
+        ResizeMode="CanResize"
+        Style="{StaticResource AppWindowStyle}"
+        Background="{DynamicResource Brush.Window}">
 
-    <!-- Custom chrome instead of native: this is what makes the title text bold-able (Windows has
-         no per-app "bold" switch for the native caption font). WindowChrome still gives us free,
-         correct drag / double-click-maximize / Aero-snap / resize via CaptionHeight + ResizeBorderThickness
-         below - only the 3 caption buttons are marked hit-test-visible so they get real clicks instead
-         of being swallowed by the drag region. -->
+    <!-- Custom chrome instead of native: WindowChrome still gives free, correct drag / double-click-
+         maximize / Aero-snap / resize via CaptionHeight + ResizeBorderThickness below. Only the
+         controls marked IsHitTestVisibleInChrome (update pill, Dark mode slider, the 3 caption
+         buttons) get real clicks instead of being swallowed by the drag region. -->
     <shell:WindowChrome.WindowChrome>
-        <shell:WindowChrome CaptionHeight="32" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+        <shell:WindowChrome CaptionHeight="34" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
     </shell:WindowChrome.WindowChrome>
 
     <Window.Resources>
         <Style x:Key="TitleBarButtonStyle" TargetType="Button">
             <Setter Property="Width" Value="46"/>
-            <Setter Property="Height" Value="32"/>
+            <Setter Property="Height" Value="34"/>
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="Black"/>
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Muted}"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="10"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -37,7 +39,8 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="#33000000"/>
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Brush.Raised}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Brush.Text}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -61,135 +64,189 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Title bar update pill (UpdateViewModel.BarText/BarKind). Clicking it runs "Check for
+             Updates" again, which re-offers the install when one is available. -->
+        <Style x:Key="UpdatePillStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Muted}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Pill" Background="{TemplateBinding Background}" CornerRadius="10" Padding="8,2">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse x:Name="Dot" Width="8" Height="8" Fill="{DynamicResource Brush.Success}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBlock Text="{Binding Settings.Updates.BarText}" FontSize="12" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" MaxWidth="360"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource Brush.Raised}"/>
+                            </Trigger>
+                            <DataTrigger Binding="{Binding Settings.Updates.BarKind}" Value="Available">
+                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource Brush.Accent}"/>
+                                <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Brush.OnAccent}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Brush.OnAccent}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Settings.Updates.BarKind}" Value="Problem">
+                                <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Brush.Warning}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Settings.Updates.BarKind}" Value="Busy">
+                                <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Brush.Accent}"/>
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Window.DataContext>
         <ViewModel:MainViewModel/>
     </Window.DataContext>
 
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="3*"/>
-            <ColumnDefinition Width="161*"/>
-        </Grid.ColumnDefinitions>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="32"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+    <Border BorderBrush="{DynamicResource Brush.Line2}" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="34"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
 
-        <!-- Custom title bar: orange, bold black text, icon, min/max/close. The empty space here
-             (everything except the 3 buttons) is the WindowChrome CaptionHeight drag region. -->
-        <Grid Grid.Row="0" Grid.ColumnSpan="2" Background="#FFFF8C00">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
+            <!-- ===== Title bar: icon + name | update pill | Dark mode slider | min/max/close ===== -->
+            <Grid Grid.Row="0" Background="{DynamicResource Brush.Window}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
 
-            <Image Grid.Column="0" Source="img/AppIcon.ico" Width="16" Height="16" Margin="10,0,6,0" VerticalAlignment="Center"/>
-            <TextBlock Grid.Column="1" Text="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=Title}"
-                       FontWeight="Bold" FontSize="13" Foreground="Black" VerticalAlignment="Center"/>
+                <Image Grid.Column="0" Source="img/AppIcon.ico" Width="16" Height="16" Margin="12,0,8,0" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=Title}"
+                           FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center"/>
 
-            <Button Grid.Column="2" x:Name="MinimizeButton" Content="&#x2212;" ToolTip="Minimize"
-                    Style="{StaticResource TitleBarButtonStyle}" shell:WindowChrome.IsHitTestVisibleInChrome="True"
-                    Click="MinimizeButton_Click"/>
-            <Button Grid.Column="3" x:Name="MaximizeRestoreButton" Content="&#x25A1;" ToolTip="Maximize"
-                    Style="{StaticResource TitleBarButtonStyle}" shell:WindowChrome.IsHitTestVisibleInChrome="True"
-                    Click="MaximizeRestoreButton_Click"/>
-            <Button Grid.Column="4" x:Name="CloseButton" Content="&#x2715;" ToolTip="Close"
-                    Style="{StaticResource TitleBarCloseButtonStyle}" shell:WindowChrome.IsHitTestVisibleInChrome="True"
-                    Click="CloseButton_Click"/>
-        </Grid>
+                <Button Grid.Column="2" Style="{StaticResource UpdatePillStyle}" VerticalAlignment="Center"
+                        Command="{Binding Settings.Updates.CheckForUpdatesCommand}"
+                        ToolTip="{Binding Settings.Updates.StatusText}"
+                        Visibility="{Binding Settings.Updates.HasBarText, Converter={StaticResource BoolToVis}}"
+                        shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
 
-        <!-- Tab strip is fully data-driven now: every GMS/CMS/Live/Server Status/Settings tab and
-             any extra tab is a TabInfo in MainViewModel.TabsView (sorted by Order, filtered to
-             IsVisible - see MainViewModel.SelectedTab for the unsaved-Settings-changes guard on
-             switching away). ItemTemplate draws the icon+title header; ContentTemplate hands the
-             selected tab's Content down to a ContentControl, which resolves to the right View via
-             the implicit per-ViewModel-type DataTemplates below. -->
-        <TabControl Grid.Row="1" Grid.ColumnSpan="2" Margin="6,6,6,6"
-                    ItemsSource="{Binding TabsView}" SelectedItem="{Binding SelectedTab}">
-            <TabControl.Resources>
-                <!-- BuildSectionView owns its own ScrollViewer now so its progress/status strip can
-                     stay pinned at the bottom instead of scrolling out of view. -->
-                <DataTemplate DataType="{x:Type ViewModel:BuildSectionViewModel}">
-                    <View:BuildSectionView/>
-                </DataTemplate>
-                <DataTemplate DataType="{x:Type ViewModel:ServerStatusViewModel}">
-                    <View:ServerStatusView/>
-                </DataTemplate>
-                <DataTemplate DataType="{x:Type ViewModel:SettingsViewModel}">
-                    <View:SettingsView/>
-                </DataTemplate>
-                <DataTemplate DataType="{x:Type ViewModel:ActiveClientsViewModel}">
-                    <View:ActiveClientsView/>
-                </DataTemplate>
-                <!-- OpToolHost, not OpToolView directly: keeps one WebView2 alive across tab
-                     switches so the OpTool page/login isn't thrown away - see View/OpToolHost.cs. -->
-                <DataTemplate DataType="{x:Type ViewModel:OpToolViewModel}">
-                    <View:OpToolHost/>
-                </DataTemplate>
-                <DataTemplate DataType="{x:Type ViewModel:MaintenanceVerificationViewModel}">
-                    <View:MaintenanceVerificationView/>
-                </DataTemplate>
-                <DataTemplate DataType="{x:Type ViewModel:BuildRepoViewModel}">
-                    <View:BuildRepoView/>
-                </DataTemplate>
-                <DataTemplate DataType="{x:Type ViewModel:LauncherViewModel}">
-                    <View:LauncherView/>
-                </DataTemplate>
-            </TabControl.Resources>
-            <TabControl.ItemTemplate>
-                <DataTemplate>
-                    <StackPanel Orientation="Horizontal">
-                        <Image Source="{Binding IconSource}" Width="16" Height="16" Margin="0,0,4,0"/>
-                        <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
+                <Border Grid.Column="3" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1,0,0,0" Margin="10,8,6,8" Padding="12,0,6,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="&#xE708;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
+                                   Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsDarkMode}"
+                                  ToolTip="Dark mode - saved automatically" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                            <TextBlock Text="Dark mode" FontSize="12" Foreground="{DynamicResource Brush.Muted}"/>
+                        </CheckBox>
                     </StackPanel>
-                </DataTemplate>
-            </TabControl.ItemTemplate>
-            <TabControl.ContentTemplate>
-                <DataTemplate>
-                    <ContentControl Content="{Binding Content}"/>
-                </DataTemplate>
-            </TabControl.ContentTemplate>
-        </TabControl>
+                </Border>
 
-        <!-- Storage tracker: always visible, carries across every tab. Shows free space on
-             whichever section's build drive was checked most recently (startup, or the last
-             completed extraction). The strip is color-coded on a continuous green -> yellow ->
-             red gradient (MainViewModel.StorageBackgroundBrush/StorageBorderBrush/
-             StorageForegroundBrush) so the space situation is visible at a glance well before it
-             becomes critical, not just once it crosses a single warning line. Text still goes
-             bold once free space actually drops under the low-space threshold (IsStorageLow). -->
-        <Border Grid.Row="2" Grid.ColumnSpan="2" BorderThickness="0,1,0,0" Padding="10,6"
-                Background="{Binding StorageBackgroundBrush}" BorderBrush="{Binding StorageBorderBrush}">
-            <DockPanel LastChildFill="True">
-            <!-- Self-update status (UpdateViewModel.BarText), right of a divider: "Checking for
-                 updates...", "Up to date · ADW-MC-01", etc. Hidden entirely when there's nothing
-                 to say (update check off / not run yet). -->
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
-                        Visibility="{Binding Settings.Updates.HasBarText, Converter={StaticResource BoolToVis}}">
-                <Rectangle Width="1" Margin="12,0" VerticalAlignment="Stretch" MinHeight="14"
-                           Fill="{Binding StorageForegroundBrush}" Opacity="0.4"/>
-                <TextBlock Text="{Binding Settings.Updates.BarText}" Foreground="{Binding StorageForegroundBrush}"
-                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="420"
-                           ToolTip="{Binding Settings.Updates.StatusText}"/>
-            </StackPanel>
-            <TextBlock Text="{Binding StorageTrackerText}" TextWrapping="Wrap" Foreground="{Binding StorageForegroundBrush}" VerticalAlignment="Center">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsStorageLow}" Value="True">
-                                <Setter Property="FontWeight" Value="SemiBold"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
-            </DockPanel>
-        </Border>
-    </Grid>
+                <Button Grid.Column="4" x:Name="MinimizeButton" Content="&#xE921;" ToolTip="Minimize"
+                        Style="{StaticResource TitleBarButtonStyle}" shell:WindowChrome.IsHitTestVisibleInChrome="True"
+                        Click="MinimizeButton_Click"/>
+                <Button Grid.Column="5" x:Name="MaximizeRestoreButton" Content="&#xE922;" ToolTip="Maximize"
+                        Style="{StaticResource TitleBarButtonStyle}" shell:WindowChrome.IsHitTestVisibleInChrome="True"
+                        Click="MaximizeRestoreButton_Click"/>
+                <Button Grid.Column="6" x:Name="CloseButton" Content="&#xE8BB;" ToolTip="Close"
+                        Style="{StaticResource TitleBarCloseButtonStyle}" shell:WindowChrome.IsHitTestVisibleInChrome="True"
+                        Click="CloseButton_Click"/>
+            </Grid>
+
+            <!-- ===== Tab strip ===== Fully data-driven: every non-build tab is a TabInfo in
+                 MainViewModel.TabsView (sorted by Order, filtered to IsVisible and to non-build tabs -
+                 GMS/CMS/Live and other build tabs are reached through the Launcher / Build Repo
+                 dropdowns, never the strip). ContentTemplate hands the selected tab's Content to a
+                 ContentControl, which resolves to the right View via the per-ViewModel DataTemplates. -->
+            <TabControl Grid.Row="1" Background="{DynamicResource Brush.Surface}"
+                        ItemsSource="{Binding TabsView}" SelectedItem="{Binding SelectedTab}">
+                <TabControl.Resources>
+                    <DataTemplate DataType="{x:Type ViewModel:ServerStatusViewModel}">
+                        <View:ServerStatusView/>
+                    </DataTemplate>
+                    <DataTemplate DataType="{x:Type ViewModel:SettingsViewModel}">
+                        <View:SettingsView/>
+                    </DataTemplate>
+                    <DataTemplate DataType="{x:Type ViewModel:ActiveClientsViewModel}">
+                        <View:ActiveClientsView/>
+                    </DataTemplate>
+                    <!-- OpToolHost, not OpToolView directly: keeps one WebView2 alive across tab
+                         switches so the OpTool page/login isn't thrown away - see View/OpToolHost.cs. -->
+                    <DataTemplate DataType="{x:Type ViewModel:OpToolViewModel}">
+                        <View:OpToolHost/>
+                    </DataTemplate>
+                    <DataTemplate DataType="{x:Type ViewModel:MaintenanceVerificationViewModel}">
+                        <View:MaintenanceVerificationView/>
+                    </DataTemplate>
+                    <DataTemplate DataType="{x:Type ViewModel:BuildRepoViewModel}">
+                        <View:BuildRepoView/>
+                    </DataTemplate>
+                    <DataTemplate DataType="{x:Type ViewModel:LauncherViewModel}">
+                        <View:LauncherView/>
+                    </DataTemplate>
+                </TabControl.Resources>
+                <TabControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <Image Source="{Binding IconSource}" Width="16" Height="16" Margin="0,0,6,0"/>
+                            <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </TabControl.ItemTemplate>
+                <TabControl.ContentTemplate>
+                    <DataTemplate>
+                        <ContentControl Content="{Binding Content}"/>
+                    </DataTemplate>
+                </TabControl.ContentTemplate>
+            </TabControl>
+
+            <!-- ===== Disk space status bar ===== Its own bar now (update status moved to the title
+                 bar). Free space on whichever build drive was checked most recently (startup, the
+                 last completed extraction, or the hourly recheck). The meter fill and dot slide from
+                 green through yellow to red as free space drops (MainViewModel.StorageMeterBrush), and
+                 the note on the right turns into a warning once space is actually low. -->
+            <Border Grid.Row="2" Background="{DynamicResource Brush.Window}" BorderBrush="{DynamicResource Brush.Line}"
+                    BorderThickness="0,1,0,0" Padding="14,5" ToolTip="{Binding StorageTrackerText}">
+                <DockPanel LastChildFill="False">
+                    <TextBlock DockPanel.Dock="Left" Text="&#xEDA2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
+                               Foreground="{DynamicResource Brush.Faint}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock DockPanel.Dock="Left" Text="Disk space" FontSize="12" Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding StorageDriveText}" Style="{StaticResource MonoText}" FontSize="12"
+                               Foreground="{DynamicResource Brush.Text}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ProgressBar DockPanel.Dock="Left" Width="180" Minimum="0" Maximum="1" Value="{Binding StorageUsedFraction, Mode=OneWay}"
+                                 Foreground="{Binding StorageMeterBrush}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                 Visibility="{Binding HasStorageStatus, Converter={StaticResource BoolToVis}}"/>
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding StorageFreeText}" Style="{StaticResource MonoText}" FontSize="12"
+                               Foreground="{DynamicResource Brush.Text}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding StorageTotalText}" Style="{StaticResource MonoText}" FontSize="12"
+                               Foreground="{DynamicResource Brush.Muted}" VerticalAlignment="Center"/>
+
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
+                                Visibility="{Binding HasStorageStatus, Converter={StaticResource BoolToVis}}">
+                        <Ellipse Width="8" Height="8" Fill="{Binding StorageMeterBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock Text="{Binding StorageNoteText}" FontSize="12" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Muted}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsStorageLow}" Value="True">
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Border>
 </Window>

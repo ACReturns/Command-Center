@@ -16,10 +16,10 @@
         </Grid.RowDefinitions>
 
         <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="16,16,16,4">
+            <StackPanel Margin="20,16,20,8">
 
                 <!-- Build picker + at-a-glance build info -->
-                <Border Background="#FFF3F3F3" BorderBrush="#FFD0D0D0" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,12">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
@@ -35,7 +35,7 @@
                                Source="{Binding SelectedIconSource, Converter={StaticResource TabIconImage}}"/>
 
                         <StackPanel Grid.Column="1" Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
-                            <TextBlock Text="Build:" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="Build" Style="{StaticResource SectionTitleText}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                             <ComboBox ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection, Mode=TwoWay}"
                                       MinWidth="240" IsEnabled="{Binding HasSections}">
                                 <ComboBox.ItemTemplate>
@@ -45,7 +45,7 @@
                                                    Width="16" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                             <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
                                             <!-- Hidden tabs are still launchable from here - that's the point. -->
-                                            <TextBlock Text=" (hidden)" Foreground="#FF888888" FontStyle="Italic" VerticalAlignment="Center"
+                                            <TextBlock Text=" (hidden)" Foreground="{DynamicResource Brush.Faint}" FontStyle="Italic" VerticalAlignment="Center"
                                                        Visibility="{Binding IsVisible, Converter={StaticResource InverseBoolToVis}}"/>
                                         </StackPanel>
                                     </DataTemplate>
@@ -53,20 +53,27 @@
                             </ComboBox>
                         </StackPanel>
 
-                        <StackPanel Grid.Column="1" Grid.Row="1" Orientation="Horizontal"
-                                    Visibility="{Binding HasSections, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Current Build:" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <TextBlock Text="{Binding SelectedBuild.CurrentBuildPath, Mode=OneWay, TargetNullValue='Not set', FallbackValue='Not set'}"
-                                       ToolTip="{Binding SelectedBuild.CurrentBuildPath, Mode=OneWay}"
-                                       Margin="6,0,24,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="340"/>
-                            <TextBlock Text="Version:" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <TextBlock Text="{Binding SelectedBuild.VersionNumber, Mode=OneWay}" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                        </StackPanel>
+                        <DockPanel Grid.Column="1" Grid.Row="1" Margin="0,4,0,0"
+                                   Visibility="{Binding HasSections, Converter={StaticResource BoolToVis}}">
+                            <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Margin="10,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource MonoText}" FontSize="12">
+                                    <Run Text="Version " Foreground="{DynamicResource Brush.Muted}"/><Run Text="{Binding SelectedBuild.VersionNumber, Mode=OneWay}" FontWeight="SemiBold"/>
+                                </TextBlock>
+                            </Border>
+                            <Border Style="{StaticResource PathBox}" ToolTip="{Binding SelectedBuild.CurrentBuildPath, Mode=OneWay}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8B7;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{DynamicResource Brush.Path}"
+                                               VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="{Binding SelectedBuild.CurrentBuildPath, Mode=OneWay, TargetNullValue='Not set', FallbackValue='Not set'}"
+                                               Style="{StaticResource PathText}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                        </DockPanel>
                     </Grid>
                 </Border>
 
                 <TextBlock Text="No build tabs yet. Add one from the Settings tab (+ Add Tab)."
-                           Foreground="#FF888888" TextWrapping="Wrap" Margin="0,0,0,12"
+                           Foreground="{DynamicResource Brush.Faint}" TextWrapping="Wrap" Margin="0,0,0,12"
                            Visibility="{Binding HasSections, Converter={StaticResource InverseBoolToVis}}"/>
 
                 <!-- The selected build's own panels. DataContext inside is that tab's
@@ -76,12 +83,21 @@
                     <ContentControl.ContentTemplate>
                         <DataTemplate>
                             <StackPanel>
-                                <TextBlock Text="Not configured. Set this build's path in the Settings tab first." Foreground="#FFB00000" Margin="0,0,0,8"
-                                           Visibility="{Binding HasBuildPath, Converter={StaticResource InverseBoolToVis}}"/>
+                                <Border Style="{StaticResource DangerCallout}" Margin="0,0,0,12"
+                                        Visibility="{Binding HasBuildPath, Converter={StaticResource InverseBoolToVis}}">
+                                    <TextBlock Text="Not configured. Set this build's path in the Settings tab first." TextWrapping="Wrap"/>
+                                </Border>
 
-                                <local:LaunchPanelView/>
-
-                                <local:DocumentsPanelView Margin="0,16,0,0"/>
+                                <!-- Launch (left) and Documents (right), side by side. -->
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="320"/>
+                                    </Grid.ColumnDefinitions>
+                                    <local:LaunchPanelView Grid.Column="0"/>
+                                    <local:DocumentsPanelView Grid.Column="2" VerticalAlignment="Top"/>
+                                </Grid>
                             </StackPanel>
                         </DataTemplate>
                     </ContentControl.ContentTemplate>
@@ -91,19 +107,18 @@
 
         <!-- Pinned status strip for the selected build: launch results, debug-list imports, and
              progress if something (e.g. Build Repo) is currently updating this build. -->
-        <Border Grid.Row="1" BorderBrush="#FFD0D0D0" BorderThickness="0,1,0,0"/>
+        <Border Grid.Row="1" Background="{DynamicResource Brush.Card}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,1,0,0"/>
         <ContentControl Grid.Row="1" Content="{Binding SelectedBuild}">
             <ContentControl.ContentTemplate>
                 <DataTemplate>
-                    <Grid Margin="16,8,16,12">
-                        <StackPanel Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
-                            <ProgressBar Height="18" Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}"/>
-                            <DockPanel Margin="0,4,0,0">
-                                <Button Content="Cancel" DockPanel.Dock="Right" Width="70" Padding="4,2" Command="{Binding CancelUpdateCommand}"/>
-                                <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center"/>
-                            </DockPanel>
-                        </StackPanel>
-                        <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap"
+                    <Grid Margin="20,8,20,10">
+                        <DockPanel Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
+                            <Button Content="Cancel" DockPanel.Dock="Right" Margin="12,0,0,0" Command="{Binding CancelUpdateCommand}"/>
+                            <ProgressBar DockPanel.Dock="Left" Width="260" Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}"
+                                         VerticalAlignment="Center" Margin="0,0,12,0"/>
+                            <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Style="{StaticResource MutedText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                        <TextBlock Text="{Binding StatusText}" Style="{StaticResource MutedText}"
                                    Visibility="{Binding IsBusy, Converter={StaticResource InverseBoolToVis}}"/>
                     </Grid>
                 </DataTemplate>

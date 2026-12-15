@@ -15,7 +15,6 @@ namespace CommandCenter.View
     public partial class SettingsView : UserControl
     {
         private const string DragFormat = "CommandCenter.DraftTab";
-        private static readonly Brush DropIndicatorBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x1E, 0x88, 0xE5)));
         private const double AutoScrollEdge = 40;
         private const double AutoScrollStep = 12;
 
@@ -101,7 +100,7 @@ namespace CommandCenter.View
 
             e.Effects = DragDropEffects.Move;
             bool after = e.GetPosition(card).Y > card.ActualHeight / 2;
-            card.BorderBrush = DropIndicatorBrush;
+            card.BorderBrush = ThemeService.Brush("Brush.Accent");
             card.BorderThickness = after ? new Thickness(1, 1, 1, 4) : new Thickness(1, 4, 1, 1);
         }
 
@@ -173,11 +172,5 @@ namespace CommandCenter.View
             node is Visual or System.Windows.Media.Media3D.Visual3D
                 ? VisualTreeHelper.GetParent(node)
                 : LogicalTreeHelper.GetParent(node);
-
-        private static Brush Freeze(Brush b)
-        {
-            b.Freeze();
-            return b;
-        }
     }
 }

@@ -9,16 +9,17 @@
          WebView2 at the picked endpoint and you sign in on the OpTool's own login page. See
          OpToolView.xaml.cs for the private (InPrivate) session + disabled autofill/password save,
          and OpToolHost.cs for why this one view instance survives tab switches. -->
-    <Grid Margin="8">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <DockPanel Grid.Row="0" Margin="0,0,0,6" LastChildFill="True">
-            <TextBlock DockPanel.Dock="Left" Text="OpTool:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
+        <Border Grid.Row="0" Background="{DynamicResource Brush.Card}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0,0,0,1" Padding="16,10">
+        <DockPanel LastChildFill="True">
+            <TextBlock DockPanel.Dock="Left" Text="OpTool" Foreground="{DynamicResource Brush.Muted}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
 
-            <ComboBox DockPanel.Dock="Left" Width="220" VerticalContentAlignment="Center"
+            <ComboBox DockPanel.Dock="Left" Width="260" VerticalContentAlignment="Center"
                       ItemsSource="{Binding Endpoints}" SelectedItem="{Binding SelectedEndpoint}">
                 <ComboBox.InputBindings>
                     <KeyBinding Key="Enter" Command="{Binding GoCommand}"/>
@@ -27,40 +28,43 @@
                     <DataTemplate>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{Binding Label}"/>
-                            <TextBlock Text="{Binding AccessLabel, StringFormat=' ({0})'}" Foreground="Gray"/>
+                            <TextBlock Text="{Binding AccessLabel, StringFormat=' ({0})'}" Foreground="{DynamicResource Brush.Faint}"/>
                         </StackPanel>
                     </DataTemplate>
                 </ComboBox.ItemTemplate>
             </ComboBox>
 
-            <Button DockPanel.Dock="Left" Content="Go" Width="60" Margin="6,0,0,0" Command="{Binding GoCommand}"/>
+            <Button DockPanel.Dock="Left" Content="Go" MinWidth="60" Margin="8,0,0,0" Style="{StaticResource PrimaryButton}" Command="{Binding GoCommand}"/>
 
-            <Button DockPanel.Dock="Left" x:Name="BackButton" Content="&#x2190; Back" Padding="8,2" Margin="14,0,0,0"
+            <Button DockPanel.Dock="Left" x:Name="BackButton" Content="&#x2190; Back" Style="{StaticResource GhostButton}" Margin="14,0,0,0"
                     IsEnabled="False" ToolTip="Back" Click="BackButton_Click"/>
-            <Button DockPanel.Dock="Left" x:Name="ReloadButton" Content="&#x27F3; Reload" Padding="8,2" Margin="4,0,0,0"
+            <Button DockPanel.Dock="Left" x:Name="ReloadButton" Content="&#x27F3; Reload" Style="{StaticResource GhostButton}" Margin="4,0,0,0"
                     IsEnabled="False" ToolTip="Reload this page" Click="ReloadButton_Click"/>
 
             <TextBlock x:Name="StatusText" VerticalAlignment="Center" Margin="12,0,0,0"
-                       Foreground="#FF555555" TextTrimming="CharacterEllipsis"/>
+                       Foreground="{DynamicResource Brush.Muted}" TextTrimming="CharacterEllipsis"/>
         </DockPanel>
+        </Border>
 
-        <Border Grid.Row="1" BorderBrush="#FFD0D0D0" BorderThickness="1" Background="White">
+        <Border Grid.Row="1" Background="{DynamicResource Brush.Surface}">
             <Grid>
                 <!-- Shown until the first Go. WebView2 is an HWND, so it always paints on top of
                      WPF content in the same spot - these panels only show while it's Collapsed. -->
                 <StackPanel x:Name="PlaceholderPanel" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="460">
-                    <TextBlock Text="Pick an OpTool environment above and hit Go." FontSize="14" FontWeight="SemiBold"
+                    <TextBlock Text="&#xE774;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="30" Foreground="{DynamicResource Brush.AccentText}"
+                               HorizontalAlignment="Center" Margin="0,0,0,12"/>
+                    <TextBlock Text="Pick an OpTool environment and press Go" FontSize="16" FontWeight="SemiBold"
                                TextAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBlock Margin="0,6,0,0" TextAlignment="Center" TextWrapping="Wrap" Foreground="#FF555555"
+                    <TextBlock Margin="0,6,0,0" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource Brush.Muted}"
                                Text="You sign in on the OpTool's own login page. Command Center never stores or fills in credentials, and the session is private - closing Command Center signs you out."/>
                 </StackPanel>
 
                 <StackPanel x:Name="ErrorPanel" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="460">
-                    <TextBlock x:Name="ErrorTitle" FontSize="14" FontWeight="SemiBold" Foreground="#FFB00020"
+                    <TextBlock x:Name="ErrorTitle" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Danger}"
                                TextAlignment="Center" TextWrapping="Wrap"/>
-                    <TextBlock x:Name="ErrorDetail" Margin="0,6,0,0" TextAlignment="Center" TextWrapping="Wrap" Foreground="#FF555555"/>
+                    <TextBlock x:Name="ErrorDetail" Margin="0,6,0,0" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource Brush.Muted}"/>
                     <Button x:Name="GetRuntimeButton" Visibility="Collapsed" Content="Get the WebView2 Runtime"
-                            HorizontalAlignment="Center" Padding="10,4" Margin="0,10,0,0" Click="GetRuntimeButton_Click"/>
+                            HorizontalAlignment="Center" Style="{StaticResource PrimaryButton}" Margin="0,12,0,0" Click="GetRuntimeButton_Click"/>
                 </StackPanel>
 
                 <wv2:WebView2 x:Name="Browser" Visibility="Collapsed"/>
