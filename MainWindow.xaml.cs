@@ -33,6 +33,11 @@ namespace CommandCenter
                 Focus();
             };
 
+            // After sleep, the hidden WebView2 pages used for Google/Confluence are often stale or
+            // dead. Rebuild them on the next call instead of reporting "signed out".
+            Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
+            Closed += (_, _) => Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+
             ContentRendered += async (_, _) =>
             {
                 if (DataContext is CommandCenter.ViewModel.MainViewModel vm)
@@ -40,6 +45,13 @@ namespace CommandCenter
                     await vm.Settings.Updates.CheckOnStartupAsync();
                 }
             };
+        }
+
+        private void OnPowerModeChanged(object? sender, Microsoft.Win32.PowerModeChangedEventArgs e)
+        {
+            if (e.Mode != Microsoft.Win32.PowerModes.Resume) return;
+            // SystemEvents fires on its own thread; WebView2 must be touched on the UI thread.
+            Dispatcher.BeginInvoke(() => CommandCenter.Services.GoogleWebSession.Shared.NotifySystemResumed());
         }
 
         private void MinimizeButton_Click(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);

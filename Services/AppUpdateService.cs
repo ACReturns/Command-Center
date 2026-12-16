@@ -315,7 +315,13 @@ namespace CommandCenter.Services
                 .AppendLine("$code = $LASTEXITCODE")
                 .AppendLine("if ($code -ge 8) { Log \"robocopy failed with exit code $code - install folder left as-is where possible.\" }")
                 .AppendLine("else { Log \"Copy finished (robocopy $code).\" }")
-                .AppendLine($"Start-Process -FilePath {Q(Path.Combine(installFolder, UpdateDefaults.MainExeFileName))} -WorkingDirectory {Q(installFolder)}")
+                // Relaunch through Explorer so the app starts as the logged-in desktop user, NOT as
+                // this (possibly elevated, possibly different admin account) script. Launching it
+                // straight from an elevated script pointed it at another profile's WebView2 data,
+                // which looked like "the update forgot my sign-in". Run as Administrator in Settings
+                // still re-elevates on startup if the user wants it.
+                .AppendLine($"try {{ Start-Process -FilePath 'explorer.exe' -ArgumentList ('\"' + {Q(Path.Combine(installFolder, UpdateDefaults.MainExeFileName))} + '\"') -ErrorAction Stop }}")
+                .AppendLine($"catch {{ Start-Process -FilePath {Q(Path.Combine(installFolder, UpdateDefaults.MainExeFileName))} -WorkingDirectory {Q(installFolder)} }}")
                 .AppendLine("Log 'Relaunched.'")
                 .ToString();
 

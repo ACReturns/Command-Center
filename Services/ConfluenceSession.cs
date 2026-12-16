@@ -52,7 +52,21 @@ namespace CommandCenter.Services
         private static readonly TimeSpan RememberSignInFor = TimeSpan.FromDays(30);
         private CoreWebView2Controller? _hiddenController;
 
-        private ConfluenceSession() { }
+        private ConfluenceSession()
+        {
+            // Shares GoogleWebSession's browser process. When that process dies (sleep, crash) or is
+            // shut down for an update, this hidden page is dead too - drop it so the next call
+            // builds a new one instead of failing and asking the user to sign in again.
+            GoogleWebSession.Shared.BrowserReset += (_, _) => DropHiddenController();
+        }
+
+        private void DropHiddenController()
+        {
+            var controller = _hiddenController;
+            _hiddenController = null;
+            if (controller == null) return;
+            try { controller.Close(); } catch { /* already dead */ }
+        }
 
         /// <summary>True once the sign-in window has reached a real Confluence page.</summary>
         public static bool IsSignedInConfluencePage(string? url, string baseUrl)
@@ -377,7 +391,11 @@ namespace CommandCenter.Services
 
         private async Task<CoreWebView2> GetHiddenWebViewAsync()
         {
-            if (_hiddenController != null) return _hiddenController.CoreWebView2;
+            if (_hiddenController != null)
+            {
+                try { return _hiddenController.CoreWebView2; }
+                catch { DropHiddenController(); } // page died (e.g. during sleep)
+            }
 
             var environment = await GoogleWebSession.Shared.GetEnvironmentAsync();
             var owner = Application.Current?.MainWindow
@@ -385,6 +403,14 @@ namespace CommandCenter.Services
             var hwnd = new WindowInteropHelper(owner).EnsureHandle();
 
             _hiddenController = await environment.CreateCoreWebView2ControllerAsync(hwnd);
+            _hiddenController.CoreWebView2.ProcessFailed += (_, e) =>
+            {
+                if (e.ProcessFailedKind is CoreWebView2ProcessFailedKind.BrowserProcessExited
+                    or CoreWebView2ProcessFailedKind.RenderProcessExited)
+                {
+                    DropHiddenController();
+                }
+            };
             _hiddenController.IsVisible = false;
             _hiddenController.CoreWebView2.Settings.AreDefaultScriptDialogsEnabled = false;
             return _hiddenController.CoreWebView2;
@@ -424,8 +450,7 @@ namespace CommandCenter.Services
 
         public void Dispose()
         {
-            _hiddenController?.Close();
-            _hiddenController = null;
+            DropHiddenController();
         }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.NetworkInformation;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -333,6 +334,30 @@ namespace CommandCenter.Services
         private Task<CoreWebView2Environment>? _environmentTask;
         private CoreWebView2Controller? _hiddenController;
 
+        // Set by NotifySystemResumed (PC woke from sleep). The hidden page is dropped and rebuilt
+        // the next time an operation starts, instead of mid-operation.
+        private volatile bool _resetHiddenPending;
+
+        // Throttle for RememberSignInAsync - no need to rewrite cookies on every Drive call.
+        private DateTime _lastRemembered = DateTime.MinValue;
+
+        // After sleep or a restart, Google often bounces through accounts.google.com -> Nexon SSO
+        // and straight back on its own (no typing) when the SSO cookies are still good. Give that
+        // round-trip this long before deciding the user really has to sign in again.
+        private static readonly TimeSpan SilentReauthWindow = TimeSpan.FromSeconds(15);
+
+        // How long to wait for the network to come back after waking from sleep.
+        private static readonly TimeSpan NetworkWaitTimeout = TimeSpan.FromSeconds(20);
+
+        // Same sliding window ConfluenceSession uses for its SSO cookies.
+        private static readonly TimeSpan RememberSignInFor = TimeSpan.FromDays(30);
+
+        /// <summary>
+        /// Raised (UI thread) when the shared WebView2 browser process has died or been reset, so
+        /// other users of the shared environment (ConfluenceSession) can drop their dead hidden pages.
+        /// </summary>
+        public event EventHandler? BrowserReset;
+
         // Fast path - only actually returns rows for a folder shared "Anyone with the link can view".
         // For a folder shared with specific accounts (Don's case), this renders an empty/restricted
         // page with no redirect and no error - just zero rows - which is why ListFolderAsync always
@@ -538,12 +563,191 @@ namespace CommandCenter.Services
         /// <summary>Shared by the hidden controller and the visible sign-in window so they use the same cookies.</summary>
         public Task<CoreWebView2Environment> GetEnvironmentAsync()
         {
-            if (_environmentTask == null)
+            // A faulted/cancelled create (or a browser process that died - see OnBrowserProcessExited)
+            // used to stay cached forever, so every later call failed and got reported as "sign in
+            // again" even though the saved cookies on disk were fine.
+            if (_environmentTask == null || _environmentTask.IsFaulted || _environmentTask.IsCanceled)
             {
                 Directory.CreateDirectory(MaintenanceDefaults.WebViewDataFolder);
-                _environmentTask = CoreWebView2Environment.CreateAsync(null, MaintenanceDefaults.WebViewDataFolder);
+                _environmentTask = CreateEnvironmentAsync();
             }
             return _environmentTask;
+        }
+
+        private async Task<CoreWebView2Environment> CreateEnvironmentAsync()
+        {
+            var environment = await CoreWebView2Environment.CreateAsync(null, MaintenanceDefaults.WebViewDataFolder);
+            environment.BrowserProcessExited += OnBrowserProcessExited;
+            return environment;
+        }
+
+        // The Edge browser process behind every WebView2 here is gone - crashed, killed during
+        // sleep, or shut down normally once the last page closed. Its environment object can't
+        // create new pages anymore, so forget it; the next call builds a fresh one on the same
+        // profile folder (same cookies).
+        private void OnBrowserProcessExited(object? sender, CoreWebView2BrowserProcessExitedEventArgs e)
+        {
+            if (sender is CoreWebView2Environment environment)
+            {
+                environment.BrowserProcessExited -= OnBrowserProcessExited;
+            }
+
+            _environmentTask = null;
+            DropHiddenController();
+            _browserExited?.TrySetResult(true);
+            BrowserReset?.Invoke(this, EventArgs.Empty);
+        }
+
+        private TaskCompletionSource<bool>? _browserExited;
+
+        private void DropHiddenController()
+        {
+            var controller = _hiddenController;
+            _hiddenController = null;
+            if (controller == null) return;
+            try { controller.Close(); } catch { /* already dead */ }
+        }
+
+        private void OnHiddenProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs e)
+        {
+            switch (e.ProcessFailedKind)
+            {
+                case CoreWebView2ProcessFailedKind.BrowserProcessExited:
+                    // Environment is dead too - OnBrowserProcessExited may not fire for a crash.
+                    _environmentTask = null;
+                    DropHiddenController();
+                    BrowserReset?.Invoke(this, EventArgs.Empty);
+                    break;
+                case CoreWebView2ProcessFailedKind.RenderProcessExited:
+                    DropHiddenController();
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Call when Windows resumes from sleep. The hidden page is rebuilt before the next Google
+        /// call (it's often stuck/stale after a long sleep), and other sessions are told to do the same.
+        /// </summary>
+        public void NotifySystemResumed()
+        {
+            _resetHiddenPending = true;
+            BrowserReset?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>
+        /// Closes the hidden pages and waits (up to <paramref name="timeout"/>) for the Edge browser
+        /// process to exit, so every cookie write - including RememberSignInAsync's - is flushed to
+        /// disk before the app exits for a self-update. Best-effort; never throws.
+        /// </summary>
+        public async Task ShutdownBrowserAsync(TimeSpan timeout)
+        {
+            try
+            {
+                var environmentTask = _environmentTask;
+                if (environmentTask == null || !environmentTask.IsCompletedSuccessfully) return;
+
+                _browserExited = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                DropHiddenController();
+                BrowserReset?.Invoke(this, EventArgs.Empty); // lets ConfluenceSession close its page too
+                await Task.WhenAny(_browserExited.Task, Task.Delay(timeout));
+            }
+            catch
+            {
+                // Worst case the browser process finishes flushing on its own after we exit.
+            }
+        }
+
+        /// <summary>
+        /// Makes the Nexon SSO sign-in behind Google survive app restarts/updates. The SSO host hands
+        /// out *session* cookies (no expiry), which WebView2 throws away whenever its browser process
+        /// exits - so after an update or a restart Google would bounce to SSO and find nothing,
+        /// forcing a full sign-in. Re-saves those session cookies (plus any session cookies on
+        /// accounts.google.com) with a 30-day sliding expiry. Google's own long-lived cookies are
+        /// left untouched. Stays inside this Windows user's DPAPI-encrypted WebView2 profile; no
+        /// ID/password is stored. Best-effort.
+        /// </summary>
+        public async Task RememberSignInAsync(CoreWebView2CookieManager manager, bool force = false)
+        {
+            try
+            {
+                if (!force && DateTime.UtcNow - _lastRemembered < TimeSpan.FromMinutes(10)) return;
+                _lastRemembered = DateTime.UtcNow;
+
+                var keepUntil = DateTime.Now.Add(RememberSignInFor);
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var url in new[] { ConfluenceSession.SsoBaseUrl, "https://accounts.google.com" })
+                {
+                    foreach (var c in await manager.GetCookiesAsync(url))
+                    {
+                        if (!seen.Add(c.Name + "|" + c.Domain + "|" + c.Path)) continue;
+                        // Only extend cookies that would otherwise die with the browser process, or
+                        // SSO cookies that are about to expire sooner than our window.
+                        bool isSso = c.Domain.Contains("nexon", StringComparison.OrdinalIgnoreCase);
+                        if (!c.IsSession && (!isSso || c.Expires >= keepUntil)) continue;
+
+                        var copy = manager.CreateCookie(c.Name, c.Value, c.Domain, c.Path);
+                        copy.IsHttpOnly = c.IsHttpOnly;
+                        copy.IsSecure = c.IsSecure;
+                        copy.SameSite = c.SameSite;
+                        copy.Expires = keepUntil;
+                        manager.AddOrUpdateCookie(copy);
+                    }
+                }
+            }
+            catch
+            {
+                // Best-effort - worst case the user is asked to sign in again next launch.
+            }
+        }
+
+        private Task RememberSignInAsync(CoreWebView2 web) => RememberSignInAsync(web.CookieManager);
+
+        private static bool IsOnHost(string? url, string host) =>
+            Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            && uri.Host.Equals(host, StringComparison.OrdinalIgnoreCase);
+
+        private static bool IsSignInBounce(string? url) =>
+            Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            && (uri.Host.StartsWith("accounts.google.", StringComparison.OrdinalIgnoreCase)
+                || uri.Host.EndsWith("nexon.com", StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
+        /// If the page just got bounced to Google's sign-in / Nexon SSO, wait a bit for it to sign
+        /// itself back in and return to <paramref name="host"/> (silent re-auth with saved SSO
+        /// cookies). True when the page ended up on <paramref name="host"/>.
+        /// </summary>
+        private static async Task<bool> WaitForSilentSignInAsync(CoreWebView2 web, string host, CancellationToken ct)
+        {
+            if (IsOnHost(web.Source, host)) return true;
+            if (!IsSignInBounce(web.Source)) return false;
+
+            var back = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            void OnCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
+            {
+                if (e.IsSuccess && IsOnHost(web.Source, host)) back.TrySetResult(true);
+            }
+
+            web.NavigationCompleted += OnCompleted;
+            try
+            {
+                var finished = await Task.WhenAny(back.Task, Task.Delay(SilentReauthWindow, ct));
+                ct.ThrowIfCancellationRequested();
+                return finished == back.Task || IsOnHost(web.Source, host);
+            }
+            finally
+            {
+                web.NavigationCompleted -= OnCompleted;
+            }
+        }
+
+        /// <summary>Right after waking from sleep Wi-Fi/VPN can take a few seconds to come back.</summary>
+        private static async Task WaitForNetworkAsync(CancellationToken ct)
+        {
+            var deadline = DateTime.UtcNow + NetworkWaitTimeout;
+            while (!NetworkInterface.GetIsNetworkAvailable() && DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(500, ct);
+            }
         }
 
         public static bool IsSheetPage(string? url) =>
@@ -731,11 +935,11 @@ namespace CommandCenter.Services
 
                 // Redirected to a login/IdP page => genuinely not signed in (the real Drive UI, unlike
                 // embeddedfolderview, does redirect an unauthenticated request).
-                if (!Uri.TryCreate(web.Source, UriKind.Absolute, out var landed)
-                    || !landed.Host.Equals("drive.google.com", StringComparison.OrdinalIgnoreCase))
+                if (!await WaitForSilentSignInAsync(web, "drive.google.com", ct))
                 {
                     throw new SignInRequiredException();
                 }
+                await RememberSignInAsync(web);
 
                 for (var attempt = 0; attempt < 10; attempt++)
                 {
@@ -799,11 +1003,11 @@ namespace CommandCenter.Services
                     throw new IOException($"Couldn't open the Drive folder ({result.WebErrorStatus}).");
                 }
 
-                if (!Uri.TryCreate(web.Source, UriKind.Absolute, out var landed)
-                    || !landed.Host.Equals("drive.google.com", StringComparison.OrdinalIgnoreCase))
+                if (!await WaitForSilentSignInAsync(web, "drive.google.com", ct))
                 {
                     throw new SignInRequiredException();
                 }
+                await RememberSignInAsync(web);
 
                 // _DRIVE_ivd is set by an inline script, so it's normally there right at
                 // NavigationCompleted - but the DOM rows (fallback/merge source) render a bit later,
@@ -1269,20 +1473,39 @@ namespace CommandCenter.Services
 
             try
             {
+                await WaitForNetworkAsync(ct);
                 web = await GetHiddenWebViewAsync();
                 web.NavigationCompleted += OnNavigationCompleted;
-                web.Navigate("https://drive.google.com/drive/my-drive");
 
-                var finished = await Task.WhenAny(navigated.Task, Task.Delay(OperationTimeout, ct));
-                if (finished != navigated.Task)
+                // Two tries: a navigation that fails outright (network still waking up) isn't proof
+                // the sign-in is gone.
+                for (var attempt = 0; attempt < 2; attempt++)
                 {
+                    navigated = new TaskCompletionSource<CoreWebView2NavigationCompletedEventArgs>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    web.Navigate("https://drive.google.com/drive/my-drive");
+
+                    var finished = await Task.WhenAny(navigated.Task, Task.Delay(OperationTimeout, ct));
+                    if (finished != navigated.Task)
+                    {
+                        return false;
+                    }
+
+                    var result = await navigated.Task;
+                    if (!result.IsSuccess)
+                    {
+                        await Task.Delay(3000, ct);
+                        continue;
+                    }
+
+                    if (await WaitForSilentSignInAsync(web, "drive.google.com", ct))
+                    {
+                        await RememberSignInAsync(web);
+                        return true;
+                    }
                     return false;
                 }
 
-                var result = await navigated.Task;
-                return result.IsSuccess
-                       && Uri.TryCreate(web.Source, UriKind.Absolute, out var landed)
-                       && landed.Host.Equals("drive.google.com", StringComparison.OrdinalIgnoreCase);
+                return false;
             }
             catch
             {
@@ -1316,14 +1539,46 @@ namespace CommandCenter.Services
 
         private async Task<CoreWebView2> GetHiddenWebViewAsync()
         {
-            if (_hiddenController != null) return _hiddenController.CoreWebView2;
+            if (_resetHiddenPending)
+            {
+                _resetHiddenPending = false;
+                DropHiddenController();
+            }
 
-            var environment = await GetEnvironmentAsync();
+            if (_hiddenController != null)
+            {
+                try { return _hiddenController.CoreWebView2; }
+                catch { DropHiddenController(); } // page died (e.g. during sleep) - build a new one
+            }
+
+            CoreWebView2Environment environment;
+            try
+            {
+                environment = await GetEnvironmentAsync();
+            }
+            catch
+            {
+                _environmentTask = null; // don't cache a failed create; try once more fresh
+                environment = await GetEnvironmentAsync();
+            }
+
             var owner = Application.Current?.MainWindow
                         ?? throw new InvalidOperationException("Main window isn't available yet.");
             var hwnd = new WindowInteropHelper(owner).EnsureHandle();
 
-            _hiddenController = await environment.CreateCoreWebView2ControllerAsync(hwnd);
+            try
+            {
+                _hiddenController = await environment.CreateCoreWebView2ControllerAsync(hwnd);
+            }
+            catch
+            {
+                // The cached environment's browser process is gone - rebuild it once.
+                _environmentTask = null;
+                environment = await GetEnvironmentAsync();
+                _hiddenController = await environment.CreateCoreWebView2ControllerAsync(hwnd);
+            }
+
+            _hiddenController.CoreWebView2.ProcessFailed += OnHiddenProcessFailed;
             _hiddenController.IsVisible = false;
             // Give the hidden page a real viewport. At the default 0x0, Drive's list has no visible
             // area, so its scroll-to-load-more logic (used by ListFolderItemsAsync) may never fire.
@@ -1334,8 +1589,7 @@ namespace CommandCenter.Services
 
         public void Dispose()
         {
-            _hiddenController?.Close();
-            _hiddenController = null;
+            DropHiddenController();
         }
     }
 }

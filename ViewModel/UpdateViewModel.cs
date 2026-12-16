@@ -343,6 +343,10 @@ namespace CommandCenter.ViewModel
             BarText = "Installing update...";
             if (await _updates.PrepareAndLaunchInstallAsync(result, status, _cts?.Token ?? CancellationToken.None))
             {
+                // Save the sign-in and let the embedded browser flush its cookies to disk before we
+                // exit - otherwise the update's restart could come back signed out.
+                await ConfluenceSession.Shared.RememberSignInAsync(BaseUrl);
+                await GoogleWebSession.Shared.ShutdownBrowserAsync(TimeSpan.FromSeconds(5));
                 Application.Current.Shutdown();
             }
             else

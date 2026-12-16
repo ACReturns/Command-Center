@@ -65,6 +65,8 @@ namespace CommandCenter.View
 
             _signedIn = true;
             StatusText.Text = "Signed in. Closing...";
+            // Keep the SSO sign-in behind it across restarts/updates (see GoogleWebSession.RememberSignInAsync).
+            await GoogleWebSession.Shared.RememberSignInAsync(Web.CoreWebView2.CookieManager, force: true);
             await Task.Delay(800);
             if (IsLoaded) Close();
         }
