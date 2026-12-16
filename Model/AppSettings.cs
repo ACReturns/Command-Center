@@ -138,6 +138,14 @@ namespace CommandCenter.Model
         // Build Repo tab's last-picked "Download for tab" target (TabSettings.Id), restored on launch.
         public Guid? BuildRepoLastTargetTabId { get; set; }
 
+        // Build Repo's "Last downloaded" marker: Drive IDs of whatever the most recent successful
+        // Builds-view download pulled (one node, or every folder in a batch), plus the Drive IDs of
+        // their Version/Build ancestors so collapsed parents can show a "contains it" dot. Replaced
+        // on each download; empty on an older settings.json.
+        public List<string> BuildRepoLastDownloadedIds { get; set; } = new();
+        public List<string> BuildRepoLastDownloadedAncestorIds { get; set; } = new();
+        public DateTime? BuildRepoLastDownloadedAt { get; set; }
+
         // Launcher tab's last-picked build tab (TabSettings.Id), restored on launch - see
         // LauncherViewModel. Null on a settings.json saved before the Launcher existed.
         public Guid? LauncherLastTabId { get; set; }

@@ -214,7 +214,20 @@ namespace CommandCenter.ViewModel
         public bool IsProgressIndeterminate { get => _isProgressIndeterminate; private set => Set(ref _isProgressIndeterminate, value); }
         public double ProgressPercent { get => _progressPercent; private set => Set(ref _progressPercent, value); }
         public string SheetStatusText { get => _sheetStatusText; private set => Set(ref _sheetStatusText, value); }
-        public bool NeedsSignIn { get => _needsSignIn; private set => Set(ref _needsSignIn, value); }
+        // Set false only after a real Sheet/Drive round-trip succeeds and true on SignInRequiredException,
+        // so it also drives IsGoogleConnected (which hides the "Sign in to Google" button).
+        public bool NeedsSignIn
+        {
+            get => _needsSignIn;
+            private set
+            {
+                Set(ref _needsSignIn, value);
+                IsGoogleConnected = !value;
+            }
+        }
+
+        private bool _isGoogleConnected;
+        public bool IsGoogleConnected { get => _isGoogleConnected; private set => Set(ref _isGoogleConnected, value); }
 
         /// <summary>
         /// Which end of the release-version groups (v268, v269, ...) sorts to the top of the table -
@@ -434,6 +447,7 @@ namespace CommandCenter.ViewModel
             if (await _session.IsSignedInAsync(CancellationToken.None))
             {
                 StatusText = "Already signed in to Google.";
+                IsGoogleConnected = true;
             }
             else
             {

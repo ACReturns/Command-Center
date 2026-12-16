@@ -228,9 +228,11 @@ namespace CommandCenter.ViewModel
         public string StorageFreeText => StorageStatus is { } s ? $"{s.FreeGigabytes:F1} GB free" : "No build path configured yet";
         public string StorageTotalText => StorageStatus is { TotalGigabytes: > 0 } s ? $"of {s.TotalGigabytes:F0} GB" : string.Empty;
 
-        // How much of the meter is filled = share of the drive that's still FREE (0..1).
+        // How much of the meter is filled = share of the drive that's USED (0..1), Explorer-style:
+        // a fuller bar means less room left. (Was free/total, which read backwards - a nearly-full
+        // drive showed a nearly-empty bar.) Colour still tracks free space via StorageMeterBrush.
         public double StorageUsedFraction =>
-            StorageStatus is { TotalGigabytes: > 0 } s ? Math.Clamp(s.FreeGigabytes / s.TotalGigabytes, 0.0, 1.0) : 0.0;
+            StorageStatus is { TotalGigabytes: > 0 } s ? Math.Clamp(1.0 - (s.FreeGigabytes / s.TotalGigabytes), 0.0, 1.0) : 0.0;
 
         public string StorageNoteText
         {

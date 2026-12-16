@@ -150,6 +150,30 @@ namespace CommandCenter.ViewModel
 
         public bool SizeComputed { get; set; }
 
+        private bool _isLastDownloaded;
+        private bool _containsLastDownloaded;
+        private string? _lastDownloadedToolTip;
+
+        /// <summary>This node is what the most recent Builds-view download pulled - shows a "Last downloaded" tag.</summary>
+        public bool IsLastDownloaded
+        {
+            get => _isLastDownloaded;
+            set => SetProperty(ref _isLastDownloaded, value);
+        }
+
+        /// <summary>A Version/Build above the last download - shows a small marker so it's findable while collapsed.</summary>
+        public bool ContainsLastDownloaded
+        {
+            get => _containsLastDownloaded;
+            set => SetProperty(ref _containsLastDownloaded, value);
+        }
+
+        public string? LastDownloadedToolTip
+        {
+            get => _lastDownloadedToolTip;
+            set => SetProperty(ref _lastDownloadedToolTip, value);
+        }
+
         public bool IsLoading
         {
             get => _isLoading;
@@ -985,7 +1009,26 @@ namespace CommandCenter.ViewModel
 
         public bool IsNotBusy => !IsBusy;
 
-        public bool NeedsSignIn { get => _needsSignIn; private set => SetProperty(ref _needsSignIn, value); }
+        // Every place that sets this already marks a real Drive round-trip (false after a listing or
+        // download succeeds, true on SignInRequiredException), so it also drives IsGoogleConnected.
+        public bool NeedsSignIn
+        {
+            get => _needsSignIn;
+            private set
+            {
+                SetProperty(ref _needsSignIn, value);
+                IsGoogleConnected = !value;
+            }
+        }
+
+        private bool _isGoogleConnected;
+
+        /// <summary>
+        /// True once a Drive listing has actually come back (or IsSignedInAsync confirmed the saved
+        /// cookies) - hides the "Sign in to Google" button. Flips back to false on any
+        /// SignInRequiredException so the button reappears when the session lapses.
+        /// </summary>
+        public bool IsGoogleConnected { get => _isGoogleConnected; private set => SetProperty(ref _isGoogleConnected, value); }
         public bool IsProgressIndeterminate { get => _isProgressIndeterminate; private set => SetProperty(ref _isProgressIndeterminate, value); }
         public double ProgressPercent { get => _progressPercent; private set => SetProperty(ref _progressPercent, value); }
         public string StatusText { get => _statusText; private set => SetProperty(ref _statusText, value); }
@@ -1202,6 +1245,7 @@ namespace CommandCenter.ViewModel
                 node.SetChildren(children);
                 node.IsLoaded = true;
                 NeedsSignIn = false;
+                ApplyLastDownloadedMarks(children);
 
                 // File counts: every build under a version (as soon as the version is opened), and
                 // every folder under a build or folder. Runs in the background, one folder at a time.
@@ -1355,6 +1399,7 @@ namespace CommandCenter.ViewModel
             if (await _session.IsSignedInAsync(CancellationToken.None))
             {
                 StatusText = "Already signed in to Google.";
+                IsGoogleConnected = true;
             }
             else
             {
@@ -1362,6 +1407,57 @@ namespace CommandCenter.ViewModel
             }
 
             await RefreshTreeAsync();
+        }
+
+        // ---------- "Last downloaded" marker ----------
+
+        // Records what a Builds-view download just pulled (Drive IDs + their Version/Build ancestors),
+        // saves it, and re-marks every node already loaded in the tree. Documentation downloads and
+        // local/transfer runs aren't tracked - this is only about which build you last pulled.
+        private void MarkLastDownloaded(IEnumerable<BuildRepoNode> nodes)
+        {
+            var picked = nodes.Where(n => n.DriveId != null && !n.IsDocumentation).ToList();
+            if (picked.Count == 0) return;
+
+            _appSettings.BuildRepoLastDownloadedIds = picked.Select(n => n.DriveId!).Distinct().ToList();
+            _appSettings.BuildRepoLastDownloadedAncestorIds = picked
+                .SelectMany(n =>
+                {
+                    var chain = new List<string>();
+                    for (var p = n.Parent; p != null; p = p.Parent)
+                    {
+                        if (p.Kind != BuildRepoNodeKind.Root && p.DriveId != null) chain.Add(p.DriveId);
+                    }
+                    return chain;
+                })
+                .Distinct()
+                .ToList();
+            _appSettings.BuildRepoLastDownloadedAt = DateTime.Now;
+            try { _settingsService.Save(_appSettings); } catch { /* marker is best-effort */ }
+
+            ApplyLastDownloadedMarks(RootNodes);
+        }
+
+        // Sets/clears the marker flags on `nodes` and everything already loaded beneath them.
+        // Called on freshly loaded children too, so the marker survives Refresh and app restarts.
+        private void ApplyLastDownloadedMarks(IEnumerable<BuildRepoNode> nodes)
+        {
+            var ids = _appSettings.BuildRepoLastDownloadedIds ?? new List<string>();
+            var ancestorIds = _appSettings.BuildRepoLastDownloadedAncestorIds ?? new List<string>();
+            var when = _appSettings.BuildRepoLastDownloadedAt;
+            var tip = when is { } t ? $"Last downloaded {t:MMM d, yyyy h:mm tt}" : "Last downloaded";
+
+            var stack = new Stack<BuildRepoNode>(nodes);
+            while (stack.Count > 0)
+            {
+                var n = stack.Pop();
+                bool isLast = !n.IsDocumentation && n.DriveId != null && ids.Contains(n.DriveId);
+                n.IsLastDownloaded = isLast;
+                n.ContainsLastDownloaded = !isLast && !n.IsDocumentation && n.Kind != BuildRepoNodeKind.Root
+                                           && n.DriveId != null && ancestorIds.Contains(n.DriveId);
+                n.LastDownloadedToolTip = isLast ? tip : n.ContainsLastDownloaded ? "Contains your last download" : null;
+                foreach (var c in n.Children) stack.Push(c);
+            }
         }
 
         // ---------- Download (+ optional extract) ----------
@@ -1575,6 +1671,7 @@ namespace CommandCenter.ViewModel
                 downloading = false;
                 ProgressPercent = downloadBand;
                 NeedsSignIn = false;
+                MarkLastDownloaded(new[] { node });
 
                 if (!extract)
                 {
@@ -2483,6 +2580,7 @@ namespace CommandCenter.ViewModel
                 downloading = false;
                 ProgressPercent = downloadBand;
                 NeedsSignIn = false;
+                MarkLastDownloaded(nodes);
 
                 if (!extract)
                 {

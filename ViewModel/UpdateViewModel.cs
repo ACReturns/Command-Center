@@ -174,15 +174,32 @@ namespace CommandCenter.ViewModel
             }
         }
 
+        private IReadOnlyList<string> _whatsNewFixes = Array.Empty<string>();
+
+        public IReadOnlyList<string> WhatsNewFixes
+        {
+            get => _whatsNewFixes;
+            private set
+            {
+                if (SetProperty(ref _whatsNewFixes, value))
+                {
+                    OnPropertyChanged(nameof(HasWhatsNewFixes));
+                    OnPropertyChanged(nameof(HasWhatsNew));
+                }
+            }
+        }
+
         public bool HasWhatsNewAdded => _whatsNewAdded.Count > 0;
         public bool HasWhatsNewUpdates => _whatsNewUpdates.Count > 0;
-        public bool HasWhatsNew => HasWhatsNewAdded || HasWhatsNewUpdates;
+        public bool HasWhatsNewFixes => _whatsNewFixes.Count > 0;
+        public bool HasWhatsNew => HasWhatsNewAdded || HasWhatsNewUpdates || HasWhatsNewFixes;
 
         private void ShowWhatsNew(UpdateCheckResult result)
         {
             var notes = result.Notes;
             WhatsNewAdded = notes?.Added ?? Array.Empty<string>();
             WhatsNewUpdates = notes?.Updates ?? Array.Empty<string>();
+            WhatsNewFixes = notes?.Fixes ?? Array.Empty<string>();
             WhatsNewTitle = notes == null ? string.Empty : $"What's New  ·  {Describe(result)}";
         }
 

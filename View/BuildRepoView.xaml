@@ -20,6 +20,10 @@
                     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
                     <Setter Property="Foreground" Value="{DynamicResource Brush.OnAccent}"/>
                 </DataTrigger>
+                <!-- Hidden once a real Drive/Sheet round-trip confirms the session; comes back if it lapses -->
+                <DataTrigger Binding="{Binding IsGoogleConnected}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
             </Style.Triggers>
         </Style>
 
@@ -125,6 +129,17 @@
                             Background="{DynamicResource Brush.Accent}" Visibility="{Binding HasModeTag, Converter={StaticResource BoolToVis}}">
                         <TextBlock x:Name="ModeTagText" Text="Patch" Foreground="{DynamicResource Brush.OnAccent}" FontSize="11" FontWeight="SemiBold"/>
                     </Border>
+                    <!-- "Last downloaded" marker: tag on the item(s) the most recent Builds download pulled,
+                         and a small dot on its Version/Build parents so it's findable while collapsed. -->
+                    <Border CornerRadius="3" Padding="5,0" Margin="8,0,0,0" VerticalAlignment="Center"
+                            Background="{DynamicResource Brush.SuccessBg}" BorderBrush="{DynamicResource Brush.Success}" BorderThickness="1"
+                            ToolTip="{Binding LastDownloadedToolTip}"
+                            Visibility="{Binding IsLastDownloaded, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Last downloaded" Foreground="{DynamicResource Brush.Success}" FontSize="11" FontWeight="SemiBold"/>
+                    </Border>
+                    <Ellipse Width="7" Height="7" Margin="8,0,0,0" VerticalAlignment="Center" Fill="{DynamicResource Brush.Success}"
+                             ToolTip="{Binding LastDownloadedToolTip}"
+                             Visibility="{Binding ContainsLastDownloaded, Converter={StaticResource BoolToVis}}"/>
                     <TextBlock Text="{Binding SizeText}" Margin="10,0,0,0" Foreground="{DynamicResource Brush.Faint}" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" VerticalAlignment="Center"/>
                     <TextBlock Text="  loading..." Opacity="0.6" FontStyle="Italic" VerticalAlignment="Center"
                                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}"/>

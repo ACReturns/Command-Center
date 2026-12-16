@@ -9,12 +9,12 @@ namespace CommandCenter.Services
 {
     /// <summary>
     /// What changed in a release, pulled from the Maple Central Confluence page's
-    /// "Build Release / Version Updates" section. Only the "Added" and "Updates" headers are read;
-    /// a header whose only content is N/A is dropped, and if both are empty there are no notes.
+    /// "Build Release / Version Updates" section. The "Added", "Updates" and "Fixes" headers are read;
+    /// a header whose only content is N/A is dropped, and if all are empty there are no notes.
     /// </summary>
-    public sealed record ReleaseNotes(IReadOnlyList<string> Added, IReadOnlyList<string> Updates)
+    public sealed record ReleaseNotes(IReadOnlyList<string> Added, IReadOnlyList<string> Updates, IReadOnlyList<string> Fixes)
     {
-        public bool IsEmpty => Added.Count == 0 && Updates.Count == 0;
+        public bool IsEmpty => Added.Count == 0 && Updates.Count == 0 && Fixes.Count == 0;
 
         /// <summary>Plain-text block for the "Update Available" dialog.</summary>
         public string ToDisplayText()
@@ -29,6 +29,7 @@ namespace CommandCenter.Services
             }
             Section("Added:", Added);
             Section("Updates:", Updates);
+            Section("Fixes:", Fixes);
             return sb.ToString().TrimEnd();
         }
     }
@@ -102,26 +103,39 @@ namespace CommandCenter.Services
                 }
             }
 
-            // 3) Collect what sits under "Added" and "Updates".
-            var added = new List<string>();
-            var updates = new List<string>();
+            // 3) Collect what sits under "Added", "Updates" and "Fixes". Fixes used to fall through
+            //    into Updates whenever the page's "Fixes" header wasn't styled as a heading/bold line
+            //    (it read as plain content of the Updates block), so it's now a label of its own.
+            var lists = new Dictionary<string, List<string>>
+            {
+                ["added"] = new(), ["updates"] = new(), ["fixes"] = new(),
+            };
+            var done = new HashSet<string>();
             List<string>? current = null;
-            bool addedDone = false, updatesDone = false;
 
             foreach (var line in section)
             {
-                // A bullet that happens to start with "Update - ..." is content, not a header.
-                var (label, inlineRest) = line.Kind == LineKind.ListItem ? ((string?)null, (string?)null) : SplitLabel(line.Text);
+                var (label, inlineRest) = SplitLabel(line.Text);
+
+                if (label != null && line.Kind == LineKind.ListItem && inlineRest != null)
+                {
+                    // A bullet like "Update - tweaked X" is content of whatever block it's in - except an
+                    // explicit "Fix: ..." / "Fixed - ..." bullet, which goes to Fixes wherever it sits.
+                    if (label == "fixes" && current != null && !done.Contains("fixes"))
+                    {
+                        AddItem(lists["fixes"], inlineRest);
+                        continue;
+                    }
+                    label = null;
+                }
 
                 if (label != null)
                 {
-                    bool isAdded = label == "added";
-                    // Same header seen again after it already collected something = the next
-                    // (older/other) version's block, so that header is finished.
-                    if (isAdded && added.Count > 0) addedDone = true;
-                    if (!isAdded && updates.Count > 0) updatesDone = true;
-
-                    current = isAdded ? (addedDone ? null : added) : (updatesDone ? null : updates);
+                    // A bare label (heading, bold line, plain "Fixes" paragraph, or a bullet that is just
+                    // "Fixes:") starts that block. Same header seen again after it already collected
+                    // something = the next (older/other) version's block, so that header is finished.
+                    if (lists[label].Count > 0) done.Add(label);
+                    current = done.Contains(label) ? null : lists[label];
                     if (current != null && inlineRest != null) AddItem(current, inlineRest);
                     continue;
                 }
@@ -136,8 +150,9 @@ namespace CommandCenter.Services
                 if (current != null) AddItem(current, line.Text);
             }
 
-            var notes = new ReleaseNotes(added.Where(i => !IsNotApplicable(i)).ToList(),
-                                         updates.Where(i => !IsNotApplicable(i)).ToList());
+            var notes = new ReleaseNotes(lists["added"].Where(i => !IsNotApplicable(i)).ToList(),
+                                         lists["updates"].Where(i => !IsNotApplicable(i)).ToList(),
+                                         lists["fixes"].Where(i => !IsNotApplicable(i)).ToList());
             return notes.IsEmpty ? null : notes;
         }
 
@@ -161,13 +176,17 @@ namespace CommandCenter.Services
             return t.Contains("buildrelease") && t.Contains("versionupdate");
         }
 
-        // "Added", "Added:", "Updates -", "Added: new thing" -> ("added", "new thing")
+        // "Added", "Added:", "Updates -", "Added: new thing" -> ("added", "new thing");
+        // "Fixes", "Fixed:", "Bug Fixes -", "Fix: crash on launch" -> ("fixes", ...).
+        // Returns one of "added" / "updates" / "fixes", or null.
         private static (string? label, string? rest) SplitLabel(string text)
         {
-            var m = Regex.Match(text, @"^\s*(added|updates|updated|update)\s*(?:[:\-–—]\s*(.*))?$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+            var m = Regex.Match(text, @"^\s*(added|updates|updated|update|(?:bug\s*)?fix(?:es|ed)?)\s*(?:[:\-–—]\s*(.*))?$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
             if (!m.Success) return (null, null);
             var rest = m.Groups[2].Success ? m.Groups[2].Value.Trim() : null;
-            return (m.Groups[1].Value.ToLowerInvariant(), string.IsNullOrEmpty(rest) ? null : rest);
+            var word = m.Groups[1].Value.ToLowerInvariant();
+            var label = word == "added" ? "added" : word.StartsWith("update") ? "updates" : "fixes";
+            return (label, string.IsNullOrEmpty(rest) ? null : rest);
         }
 
         private static bool IsHeaderLike(Line l) =>

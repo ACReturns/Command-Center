@@ -19,6 +19,10 @@
                     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
                     <Setter Property="Foreground" Value="{DynamicResource Brush.OnAccent}"/>
                 </DataTrigger>
+                <!-- Hidden once a real Drive/Sheet round-trip confirms the session; comes back if it lapses -->
+                <DataTrigger Binding="{Binding IsGoogleConnected}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
             </Style.Triggers>
         </Style>
 

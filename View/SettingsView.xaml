@@ -350,7 +350,7 @@
                                 <Run Text=" Your Confluence sign-in is saved on this PC (encrypted to your Windows account)."/>
                             </TextBlock>
 
-                            <!-- What's New: Added/Updates for the latest published build, from the Confluence
+                            <!-- What's New: Added/Updates/Fixes for the latest published build, from the Confluence
                                  page's "Build Release / Version Updates" section. Hidden when there's none. -->
                             <Border Style="{StaticResource InsetPanel}" Margin="0,12,0,0" Padding="12,10"
                                     Visibility="{Binding HasWhatsNew, Converter={StaticResource BoolToVis}}">
@@ -378,6 +378,21 @@
                                                     <DockPanel Margin="0,1">
                                                         <TextBlock DockPanel.Dock="Left" Text="UPD" Style="{StaticResource MonoText}" FontSize="11" FontWeight="Bold"
                                                                    Foreground="{DynamicResource Brush.AccentText}" Width="34" Margin="0,2,0,0"/>
+                                                        <TextBlock Text="{Binding}" Style="{StaticResource MutedText}"/>
+                                                    </DockPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+
+                                    <!-- Fixes: its own block now (used to be swallowed into Updates by the parser) -->
+                                    <StackPanel Visibility="{Binding HasWhatsNewFixes, Converter={StaticResource BoolToVis}}" Margin="0,6,0,0">
+                                        <ItemsControl ItemsSource="{Binding WhatsNewFixes}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <DockPanel Margin="0,1">
+                                                        <TextBlock DockPanel.Dock="Left" Text="FIX" Style="{StaticResource MonoText}" FontSize="11" FontWeight="Bold"
+                                                                   Foreground="{DynamicResource Brush.Warning}" Width="34" Margin="0,2,0,0"/>
                                                         <TextBlock Text="{Binding}" Style="{StaticResource MutedText}"/>
                                                     </DockPanel>
                                                 </DataTemplate>
