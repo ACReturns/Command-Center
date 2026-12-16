@@ -72,6 +72,11 @@ namespace CommandCenter
         {
             try
             {
+                // Borderless windows (MainWindow uses WindowStyle=None + custom chrome) have no
+                // native caption to darken. Poking DWM on them after Loaded makes DWM rebuild the
+                // frame on an already-shown window, which knocks it behind other apps at launch
+                // when dark mode is on. Skip them.
+                if (window.WindowStyle == WindowStyle.None) return;
                 var handle = new WindowInteropHelper(window).Handle;
                 if (handle == IntPtr.Zero) return;
                 int value = IsDark ? 1 : 0;
